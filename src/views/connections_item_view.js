@@ -122,6 +122,20 @@ export class ConnectionsItemView extends SmartItemView {
     this.env.events.emit('connections:opened')
   }
 
+  onResize() {
+    super.onResize();
+    if (!this._smart_item_view_initialized || this.env?.state !== 'loaded') return;
+    if (this.paused || !is_visible(this.container)) return;
+
+    window.clearTimeout(this.handle_current_source_debounce);
+    this.handle_current_source_debounce = null;
+    const active_path = this.plugin.app.workspace.getActiveFile()?.path;
+    if (!active_path || active_path === this.current?.key) return;
+    const active_item = this.env.smart_sources.get(active_path);
+    if (!active_item || (active_item.is_media && active_item.should_embed === false)) return;
+    this.render_target(active_item);
+  }
+
   async open_settings(){
     await this.app.setting.open();
     await this.app.setting.openTabById(this.plugin.manifest.id);
@@ -129,17 +143,17 @@ export class ConnectionsItemView extends SmartItemView {
 
   register_env_listeners() {
     // Added debounce
-    let handle_current_source_debounce;
     register_env_event_listener(this, 'sources:opened', (event = {}) => {
+      window.clearTimeout(this.handle_current_source_debounce);
+      this.handle_current_source_debounce = null;
       if (this.paused) return;
       if (!is_visible(this.container)) return;
       const connections_item = this.env[event.collection_key || 'smart_sources']?.get(event.item_key || event.key);
       if (!connections_item) return;
       if (connections_item.is_media && connections_item.should_embed === false) return;
       if (connections_item.key === this.current?.key) return;
-      if (handle_current_source_debounce) window.clearTimeout(handle_current_source_debounce);
       const selection_id = this.selection_id;
-      handle_current_source_debounce = window.setTimeout(() => {
+      this.handle_current_source_debounce = window.setTimeout(() => {
         if (this.paused || selection_id !== this.selection_id || !is_visible(this.container)) return;
         this.render_target(connections_item);
       }, 250); // debounce interval (ms)
