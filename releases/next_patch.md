@@ -47,3 +47,6 @@ Improved: register ribbon actions during onload and added tests for layout readi
 
 
 Improved: empty state handling for Connections results view (re https://github.com/brianpetro/obsidian-smart-connections/issues/1383)
+
+
+Improved/fixed: Opening connections for a target source should maintain that target even when the Connections view is not already open (ex. when opening connections view for a target context item from the context builder)
