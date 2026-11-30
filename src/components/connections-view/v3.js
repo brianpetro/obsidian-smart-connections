@@ -83,6 +83,7 @@ export async function render(view, opts = {}) {
  * @returns {Promise<DocumentFragment|HTMLElement>}
  */
 export async function post_process(view, container, opts = {}) {
+  if (opts.render_id !== undefined && opts.render_id !== view.render_id) return container;
   const list_container = container.querySelector('.connections-list-container');
   const sc_top_bar_context = container.querySelector('.sc-top-bar .sc-context');
   const env = view.env;
@@ -251,6 +252,7 @@ export async function post_process(view, container, opts = {}) {
     render_connections: view.render_view.bind(view),
   });
   if (container._connections_menu_state !== menu_state) return container;
+  if (opts.render_id !== undefined && opts.render_id !== view.render_id) return container;
   this.empty(list_container);
   list_container.appendChild(list);
 

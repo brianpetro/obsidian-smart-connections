@@ -1,4 +1,6 @@
 import { SmartItemView } from 'obsidian-smart-env/views/smart_item_view.js';
+
+let target_request_id = 0;
 export class ConnectionsItemView extends SmartItemView {
   static get view_type() { return 'smart-connections-view'; }
   static get display_text() { return 'Connections'; }
@@ -10,6 +12,20 @@ export class ConnectionsItemView extends SmartItemView {
     this.paused = false;
     this.pause_controls = null;
     this.current = null;
+    this.selection_id = 0;
+    this.render_id = 0;
+  }
+
+  /** Preserve explicit selection order while a leaf opens or the environment loads. */
+  static create_selection_params(target_item, params = {}) {
+    return { ...params, connections_item: target_item, selection_id: ++target_request_id };
+  }
+
+  render_view_when_ready(params = {}) {
+    if (params.selection_id) {
+      return this.select_target(params.connections_item, params);
+    }
+    return super.render_view_when_ready(params);
   }
 
   /**
@@ -32,6 +48,7 @@ export class ConnectionsItemView extends SmartItemView {
   async toggle_paused(params = {}) {
     const paused = this.set_paused(!this.paused);
     if (paused) return paused;
+    this.selection_id = ++target_request_id;
 
     const active_path = this.plugin.app.workspace.getActiveFile()?.path;
     if (!active_path) return paused;
@@ -56,9 +73,12 @@ export class ConnectionsItemView extends SmartItemView {
   async select_target(target_item, params = {}) {
     if (!target_item) return false;
 
+    const { selection_id = ++target_request_id, ...render_params } = params;
+    if (selection_id <= this.selection_id) return false;
+    this.selection_id = selection_id;
     this.set_paused(true);
     return await this.render_target(target_item, {
-      ...params,
+      ...render_params,
       force: true,
     });
   }
@@ -72,7 +92,8 @@ export class ConnectionsItemView extends SmartItemView {
   async render_target(target_item = this.current, params = {}) {
     if (!target_item) return false;
 
-    await this.render_view({
+    this.current = target_item;
+    await this.render_view_when_ready({
       ...params,
       connections_item: target_item,
     });
@@ -82,13 +103,19 @@ export class ConnectionsItemView extends SmartItemView {
   async render_view(params = {}, container = this.container) {
     if(!params.connections_item) {
       const active_path = this.plugin.app.workspace.getActiveFile()?.path;
-      params.connections_item = this.env.smart_sources.get(active_path);
+      params.connections_item = this.paused && this.current
+        ? this.current
+        : this.env.smart_sources.get(active_path)
+      ;
     }
+    const render_id = ++this.render_id;
     this.current = params.connections_item;
     this.pause_controls = null;
     const frag = await this.env.smart_components.render_component('connections_view_v3', this, {
       connections_item: params.connections_item,
+      render_id,
     });
+    if (render_id !== this.render_id) return;
     container.empty();
     container.appendChild(frag);
     this.register_env_listeners();
@@ -107,10 +134,13 @@ export class ConnectionsItemView extends SmartItemView {
       if (this.paused) return;
       if (!is_visible(this.container)) return;
       const connections_item = this.env[event.collection_key || 'smart_sources']?.get(event.item_key || event.key);
+      if (!connections_item) return;
       if (connections_item.is_media && connections_item.should_embed === false) return;
       if (connections_item.key === this.current?.key) return;
       if (handle_current_source_debounce) window.clearTimeout(handle_current_source_debounce);
+      const selection_id = this.selection_id;
       handle_current_source_debounce = window.setTimeout(() => {
+        if (this.paused || selection_id !== this.selection_id || !is_visible(this.container)) return;
         this.render_target(connections_item);
       }, 250); // debounce interval (ms)
     });

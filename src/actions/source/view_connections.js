@@ -20,9 +20,10 @@ export async function source_view_connections(params = {}) {
   if (!source_item?.key || !workspace) return false;
 
   const event_source = params.event_source || 'source_view_connections';
-  const view = await get_or_open_connections_view(workspace);
+  const selection_params = ConnectionsItemView.create_selection_params(source_item, { event_source });
+  const view = await get_or_open_connections_view(workspace, selection_params);
   if (view) {
-    await render_connections_view(view, source_item, { event_source });
+    await render_connections_view(view, source_item, selection_params);
     return true;
   }
 
@@ -34,9 +35,9 @@ export async function source_view_connections(params = {}) {
   return true;
 }
 
-async function get_or_open_connections_view(workspace) {
+async function get_or_open_connections_view(workspace, params = {}) {
   const existing_view = ConnectionsItemView.get_view?.(workspace);
-  if (existing_view) {
+  if (typeof existing_view?.select_target === 'function') {
     await reveal_connections_leaf(workspace, existing_view.leaf);
     return existing_view;
   }
@@ -44,15 +45,17 @@ async function get_or_open_connections_view(workspace) {
   const existing_leaf = ConnectionsItemView.get_leaf?.(workspace);
   if (existing_leaf) {
     await reveal_connections_leaf(workspace, existing_leaf);
-    return ConnectionsItemView.get_view?.(workspace) || existing_leaf.view || null;
+    const view = ConnectionsItemView.get_view?.(workspace) || existing_leaf.view;
+    if (typeof view?.select_target === 'function') return view;
   }
 
-  const opened = await ConnectionsItemView.open?.(workspace, { active: true });
+  const opened = await ConnectionsItemView.open?.(workspace, { ...params, active: true });
 
   const opened_view = ConnectionsItemView.get_view?.(workspace) || opened || null;
   const opened_leaf = ConnectionsItemView.get_leaf?.(workspace) || opened_view?.leaf;
   await reveal_connections_leaf(workspace, opened_leaf);
-  return opened_view || opened_leaf?.view || null;
+  const view = ConnectionsItemView.get_view?.(workspace) || opened_leaf?.view || opened_view;
+  return typeof view?.select_target === 'function' ? view : null;
 }
 
 async function reveal_connections_leaf(workspace, leaf) {
@@ -84,6 +87,7 @@ function expand_leaf_ancestors(leaf) {
 
 async function render_connections_view(view, source_item, params = {}) {
   await view.select_target(source_item, {
+    ...params,
     event_source: params.event_source || 'source_view_connections',
   });
 }
