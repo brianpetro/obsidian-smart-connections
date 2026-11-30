@@ -50,3 +50,6 @@ Improved: empty state handling for Connections results view (re https://github.c
 
 
 Improved/fixed: Opening connections for a target source should maintain that target even when the Connections view is not already open (ex. when opening connections view for a target context item from the context builder)
+
+
+Improved: Connections view should update to current note when going from hidden to visible state.
