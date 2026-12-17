@@ -92,7 +92,24 @@ async function render_connections_view(view, source_item, params = {}) {
   });
 }
 
+const file_menu = {
+  use_smart_source: true,
+  title: 'View connections',
+  icon: 'smart-connections',
+  order: 20,
+  get_scope({ native }) {
+    return native.source_item;
+  },
+  when() {
+    return Boolean(this.env.connections_lists && this.scope.key)
+      && !(this.scope.is_media && this.scope.should_embed === false)
+    ;
+  },
+};
+
 export const menus = {
+  'obsidian:file-menu': file_menu,
+  'obsidian:link-menu': file_menu,
   'source:menu': {
     title: 'View connections',
     icon: 'smart-connections',

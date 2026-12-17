@@ -64,7 +64,11 @@ export function create_fixture({ loaded = true, delayed_open = false } = {}) {
     ItemView: class {
       constructor(leaf) {
         this.leaf = leaf;
-        this.containerEl = { children: [create_node(), create_node()] };
+        this.containerEl = {
+          children: [create_node(), create_node()],
+          ownerDocument: { addEventListener() {}, removeEventListener() {} },
+          onWindowMigrated() { return () => {}; },
+        };
         this.disposers = [];
       }
       register(dispose) { this.disposers.push(dispose); }
