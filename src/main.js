@@ -54,6 +54,8 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
 
   onload() {
     this.SmartEnv.create(this, this.smart_env_config);
+    // Late activation has no Connections collections until the next load.
+    if (this.env?.plugin_states?.[this.manifest.id] === 'deferred') return;
     this.addSettingTab(new this.ConnectionsSettingsTab(this.app, this));
     add_smart_dice_icon();
     this.register_item_views({skip_command_registration: true});
@@ -65,7 +67,7 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
   onunload() {
     // console.log("Unloading Smart Connections plugin");
     this.connections_footer_view?.unload();
-    this.notices?.unload();
+    this._notices?.unload(); // The environment owns shared notices.
     this.env?.unload_main?.(this);
   }
 

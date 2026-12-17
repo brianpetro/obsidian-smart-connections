@@ -104,3 +104,20 @@ for (const layout_ready of [false, true]) {
     t.deepEqual(calls, [...startup_calls, 'initialize']);
   });
 }
+
+test('a deferred Connections install waits for its own collections and preserves shared notices', t => {
+  const { plugin, calls } = create_plugin_fixture(create_env());
+  plugin.manifest = { id: 'smart-connections' };
+  plugin._smart_env_config = { actions: {} };
+  plugin.SmartEnv.create = () => {
+    plugin.env = {
+      plugin_states: { 'smart-connections': 'deferred' },
+      notices: { unload() { t.fail('shared notices dismissed'); } },
+    };
+  };
+  plugin.addSettingTab = () => t.fail('deferred settings registration');
+  plugin.app = { workspace: { onLayoutReady() { t.fail('deferred initialization'); } } };
+  plugin.onload();
+  plugin.onunload();
+  t.deepEqual(calls, []);
+});

@@ -11,7 +11,7 @@ import { render as connections_list_component, display_name as connections_list_
 import { render as connections_list_item_v3_component, settings_config as connections_list_item_v3_component_settings_config, display_name as connections_list_item_v3_component_display_name, description as connections_list_item_v3_component_description } from './src/components/connections-list-item/v3.js';
 import { render as connections_results_component } from './src/components/connections_results.js';
 import { render as connections_settings_header_component } from './src/components/connections-settings/header.js';
-import { render as connections_settings_lookup_callout_component } from './src/components/connections-settings/lookup_callout.js';
+import { render as connections_settings_lookup_callout_component, version as connections_settings_lookup_callout_component_version } from './src/components/connections-settings/lookup_callout.js';
 import { render as connections_view_v3_component } from './src/components/connections-view/v3.js';
 
 import { connections_list_copy_as_links as connections_list_copy_as_links_action, menus as connections_list_copy_as_links_action_menus } from './src/actions/connections-list/copy_as_links.js';
@@ -44,45 +44,45 @@ export const smart_env_config = {
     connections_lists
   },
   items: {
-    connections_list: { class: ConnectionsList, version: "3.1.3" }
+    connections_list: { class: ConnectionsList, version: "3.1.6" }
   },
   modules: {
 
   },
   components: {
-    connections_codeblock: { render: connections_codeblock_component, version: "3.1.3" },
-    connections_footer_view: { render: connections_footer_view_component, version: "3.1.3" },
-    connections_graph_v1: { render: connections_graph_v1_component, display_name: connections_graph_v1_component_display_name, description: connections_graph_v1_component_description, version: "3.1.3" },
-    connections_list: { render: connections_list_component, display_name: connections_list_component_display_name, version: "3.1.3" },
-    connections_list_item_v3: { render: connections_list_item_v3_component, settings_config: connections_list_item_v3_component_settings_config, display_name: connections_list_item_v3_component_display_name, description: connections_list_item_v3_component_description, version: "3.1.3" },
-    connections_results: { render: connections_results_component, version: "3.1.3" },
-    connections_settings_header: { render: connections_settings_header_component, version: "3.1.3" },
-    connections_settings_lookup_callout: { render: connections_settings_lookup_callout_component, version: "3.1.3" },
-    connections_view_v3: { render: connections_view_v3_component, version: "3.1.3" }
+    connections_codeblock: { render: connections_codeblock_component, version: "3.1.6" },
+    connections_footer_view: { render: connections_footer_view_component, version: "3.1.6" },
+    connections_graph_v1: { render: connections_graph_v1_component, display_name: connections_graph_v1_component_display_name, description: connections_graph_v1_component_description, version: "3.1.6" },
+    connections_list: { render: connections_list_component, display_name: connections_list_component_display_name, version: "3.1.6" },
+    connections_list_item_v3: { render: connections_list_item_v3_component, settings_config: connections_list_item_v3_component_settings_config, display_name: connections_list_item_v3_component_display_name, description: connections_list_item_v3_component_description, version: "3.1.6" },
+    connections_results: { render: connections_results_component, version: "3.1.6" },
+    connections_settings_header: { render: connections_settings_header_component, version: "3.1.6" },
+    connections_settings_lookup_callout: { render: connections_settings_lookup_callout_component, version: connections_settings_lookup_callout_component_version },
+    connections_view_v3: { render: connections_view_v3_component, version: "3.1.6" }
   },
   actions: {
-    connections_list_copy_as_links: { action: connections_list_copy_as_links_action, menus: connections_list_copy_as_links_action_menus, version: "3.1.3" },
+    connections_list_copy_as_links: { action: connections_list_copy_as_links_action, menus: connections_list_copy_as_links_action_menus, version: "3.1.6" },
     connections_list_get_results: { action: connections_list_get_results_action, display_name: connections_list_get_results_action_display_name, display_description: connections_list_get_results_action_display_description, action_scope: connections_list_get_results_action_action_scope, tool: connections_list_get_results_action_tool, input_schema: connections_list_get_results_action_input_schema, output_schema: connections_list_get_results_action_output_schema, version: connections_list_get_results_action_version },
-    connections_list_item_hide: { action: connections_list_item_hide_action, menus: connections_list_item_hide_action_menus, version: "3.1.3" },
-    connections_list_item_toggle_pinned: { action: connections_list_item_toggle_pinned_action, menus: connections_list_item_toggle_pinned_action_menus, version: "3.1.3" },
-    connections_list_open_help: { action: connections_list_open_help_action, commands: connections_list_open_help_action_commands, menus: connections_list_open_help_action_menus, version: "3.1.3" },
-    connections_list_open_random_connection: { action: connections_list_open_random_connection_action, commands: connections_list_open_random_connection_action_commands, ribbon_icons: connections_list_open_random_connection_action_ribbon_icons, menus: connections_list_open_random_connection_action_menus, version: "3.1.3" },
-    connections_list_open_settings: { action: connections_list_open_settings_action, menus: connections_list_open_settings_action_menus, version: "3.1.3" },
-    connections_list_open_view: { action: connections_list_open_view_action, commands: connections_list_open_view_action_commands, ribbon_icons: connections_list_open_view_action_ribbon_icons, version: "3.1.3" },
-    connections_list_pre_process: { action: connections_list_pre_process_action, pre_process: connections_list_pre_process_action_pre_process, version: "3.1.3" },
-    connections_list_refresh: { action: connections_list_refresh_action, menus: connections_list_refresh_action_menus, version: "3.1.3" },
-    connections_list_select_target: { action: connections_list_select_target_action, display_name: connections_list_select_target_action_display_name, menus: connections_list_select_target_action_menus, version: "3.1.3" },
+    connections_list_item_hide: { action: connections_list_item_hide_action, menus: connections_list_item_hide_action_menus, version: "3.1.6" },
+    connections_list_item_toggle_pinned: { action: connections_list_item_toggle_pinned_action, menus: connections_list_item_toggle_pinned_action_menus, version: "3.1.6" },
+    connections_list_open_help: { action: connections_list_open_help_action, commands: connections_list_open_help_action_commands, menus: connections_list_open_help_action_menus, version: "3.1.6" },
+    connections_list_open_random_connection: { action: connections_list_open_random_connection_action, commands: connections_list_open_random_connection_action_commands, ribbon_icons: connections_list_open_random_connection_action_ribbon_icons, menus: connections_list_open_random_connection_action_menus, version: "3.1.6" },
+    connections_list_open_settings: { action: connections_list_open_settings_action, menus: connections_list_open_settings_action_menus, version: "3.1.6" },
+    connections_list_open_view: { action: connections_list_open_view_action, commands: connections_list_open_view_action_commands, ribbon_icons: connections_list_open_view_action_ribbon_icons, version: "3.1.6" },
+    connections_list_pre_process: { action: connections_list_pre_process_action, pre_process: connections_list_pre_process_action_pre_process, version: "3.1.6" },
+    connections_list_refresh: { action: connections_list_refresh_action, menus: connections_list_refresh_action_menus, version: "3.1.6" },
+    connections_list_select_target: { action: connections_list_select_target_action, display_name: connections_list_select_target_action_display_name, menus: connections_list_select_target_action_menus, version: "3.1.6" },
     connections_list_send_to_context: { action: connections_list_send_to_context_action, menus: connections_list_send_to_context_action_menus, version: connections_list_send_to_context_action_version },
     connections_list_send_to_smart_graph: { action: connections_list_send_to_smart_graph_action, menus: connections_list_send_to_smart_graph_action_menus, version: connections_list_send_to_smart_graph_action_version },
-    connections_list_set_graph_component: { action: connections_list_set_graph_component_action, display_name: connections_list_set_graph_component_action_display_name, menus: connections_list_set_graph_component_action_menus, version: "3.1.3" },
-    connections_list_toggle_expanded: { action: connections_list_toggle_expanded_action, menus: connections_list_toggle_expanded_action_menus, version: "3.1.3" },
-    connections_list_toggle_footer_connections: { action: connections_list_toggle_footer_connections_action, commands: connections_list_toggle_footer_connections_action_commands, ribbon_icons: connections_list_toggle_footer_connections_action_ribbon_icons, version: "3.1.3" },
-    connections_list_toggle_paused: { action: connections_list_toggle_paused_action, menus: connections_list_toggle_paused_action_menus, version: "3.1.3" },
-    connections_list_unhide_all: { action: connections_list_unhide_all_action, menus: connections_list_unhide_all_action_menus, version: "3.1.3" },
-    connections_list_unpin_all: { action: connections_list_unpin_all_action, menus: connections_list_unpin_all_action_menus, version: "3.1.3" },
-    connections_target_blocks: { action: connections_target_blocks_action, menus: connections_target_blocks_action_menus, version: "3.1.3" },
-    connections_target_history: { action: connections_target_history_action, menus: connections_target_history_action_menus, version: "3.1.3" },
-    env_insert_connections_codeblock: { action: env_insert_connections_codeblock_action, commands: env_insert_connections_codeblock_action_commands, version: "3.1.3" },
-    source_view_connections: { action: source_view_connections_action, menus: source_view_connections_action_menus, version: "3.1.3" }
+    connections_list_set_graph_component: { action: connections_list_set_graph_component_action, display_name: connections_list_set_graph_component_action_display_name, menus: connections_list_set_graph_component_action_menus, version: "3.1.6" },
+    connections_list_toggle_expanded: { action: connections_list_toggle_expanded_action, menus: connections_list_toggle_expanded_action_menus, version: "3.1.6" },
+    connections_list_toggle_footer_connections: { action: connections_list_toggle_footer_connections_action, commands: connections_list_toggle_footer_connections_action_commands, ribbon_icons: connections_list_toggle_footer_connections_action_ribbon_icons, version: "3.1.6" },
+    connections_list_toggle_paused: { action: connections_list_toggle_paused_action, menus: connections_list_toggle_paused_action_menus, version: "3.1.6" },
+    connections_list_unhide_all: { action: connections_list_unhide_all_action, menus: connections_list_unhide_all_action_menus, version: "3.1.6" },
+    connections_list_unpin_all: { action: connections_list_unpin_all_action, menus: connections_list_unpin_all_action_menus, version: "3.1.6" },
+    connections_target_blocks: { action: connections_target_blocks_action, menus: connections_target_blocks_action_menus, version: "3.1.6" },
+    connections_target_history: { action: connections_target_history_action, menus: connections_target_history_action_menus, version: "3.1.6" },
+    env_insert_connections_codeblock: { action: env_insert_connections_codeblock_action, commands: env_insert_connections_codeblock_action_commands, version: "3.1.6" },
+    source_view_connections: { action: source_view_connections_action, menus: source_view_connections_action_menus, version: "3.1.6" }
   }
 };
