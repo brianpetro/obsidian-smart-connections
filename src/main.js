@@ -61,7 +61,7 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
     this.register_item_views({skip_command_registration: true});
     // Register ribbons before Obsidian restores their saved positions.
     this.register_ribbon_actions();
-    this.app.workspace.onLayoutReady(this.initialize.bind(this));
+    this.initialize_on_layout_ready();
   }
 
   onunload() {
@@ -74,7 +74,7 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
   async initialize() {
     this.smart_connections_view = null;
     this.is_new_user().then(async (is_new) => {
-      if (!is_new) return;
+      if (!is_new || !this.is_registered) return;
       window.setTimeout(() => {
         StoryModal.open(this, {
           title: 'Getting Started With Smart Connections',
@@ -87,7 +87,7 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
         this.open_connections_view();
       }, 1000);
       this.add_to_gitignore("\n\n# Ignore Smart Environment folder\n.smart-env");
-    });
+    }).catch(console.error);
     await this.SmartEnv.wait_for({ loaded: true });
     migrate_connections_display_settings(
       this.env.connections_lists.settings,

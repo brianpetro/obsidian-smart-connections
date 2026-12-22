@@ -7,7 +7,9 @@ export function create_plugin_fixture(env, wait_for = async () => {}) {
   const calls = [];
   const { SmartConnectionsPlugin } = load_component(new URL('../../src/main.js', import.meta.url), ['SmartConnectionsPlugin'], {
     Obsidian: {},
-    SmartPlugin: class {},
+    SmartPlugin: load_component(new URL(import.meta.resolve('obsidian-smart-env/smart_plugin.js')), ['SmartPlugin'], {
+      Plugin: class {}, SmartEnv: { wait_for },
+    }).SmartPlugin,
     SmartEnv: { wait_for },
     ReleaseNotesView: class {},
     ScEarlySettingsTab: class {},

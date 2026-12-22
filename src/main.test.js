@@ -72,7 +72,7 @@ for (const layout_ready of [false, true]) {
     plugin.SmartEnv.create = (received_plugin, config) => {
       t.is(received_plugin, plugin);
       t.is(config, plugin.smart_env_config);
-      plugin.env = { state: 'init' };
+      plugin.env = { state: 'init', smart_env_configs: { connections: { main: plugin } } };
       calls.push('env');
     };
     plugin.addSettingTab = () => calls.push('settings');
@@ -81,7 +81,7 @@ for (const layout_ready of [false, true]) {
       t.is(plugin.env.state, 'init');
       calls.push('ribbons');
     };
-    plugin.initialize = () => {
+    plugin.initialize = async () => {
       t.is(plugin.env.state, 'init');
       t.true(calls.includes('ribbons'));
       calls.push('initialize');
