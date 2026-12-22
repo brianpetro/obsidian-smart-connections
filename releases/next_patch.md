@@ -58,3 +58,6 @@ Improved: Connections view should update to current note when going from hidden 
 - View connections for any note directly from search results, Quick Switcher, and Bases.
 - Right-click internal links and Canvas file cards to explore connections without opening the linked note.
 - Smarter menus hide actions that aren't available for the selected file.
+
+
+Refactor initialization logic and enhance environment setup in SmartConnectionsPlugin
