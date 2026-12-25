@@ -1,3 +1,4 @@
+// REMOVED 2026-12-23
 const MIGRATED_SETTING_KEYS = [
   'inline_connections',
   'inline_connections_score_threshold',

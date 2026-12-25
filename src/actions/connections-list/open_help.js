@@ -30,6 +30,7 @@ export function connections_list_open_help(params = {}) {
 
 export const commands = {
   'smart-connections-getting-started': {
+    before_load: true,
     name: 'Show: Getting started slideshow',
 
     register_when({ plugin }) {

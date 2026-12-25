@@ -70,7 +70,7 @@ function resolve_file_path(scope, params = {}, app = null) {
     || ''
   ;
   if (key) return String(key).split('#')[0];
-  return app?.workspace?.getActiveFile?.()?.path || '';
+  return params.active_file_path ?? app?.workspace?.getActiveFile?.()?.path ?? '';
 }
 
 async function open_random_connection_target(env, target_path, params = {}) {
@@ -113,6 +113,10 @@ function get_native_random_note_command_id(app) {
   return match?.[0] || '';
 }
 
+function active_note({ plugin, click_event }) {
+  return { plugin, click_event, active_file_path: plugin.app.workspace.getActiveFile?.()?.path ?? '' };
+}
+
 export const commands = {
   'smart-connections-random': {
     name: 'Open: Random note from connections',
@@ -121,10 +125,7 @@ export const commands = {
       return plugin.manifest.id === 'smart-connections';
     },
 
-    params({ plugin }) {
-      return { plugin };
-    },
-
+    params: active_note,
     get_scope({ env }) {
       return env.connections_lists;
     },
@@ -140,6 +141,7 @@ export const ribbon_icons = {
       return plugin.manifest.id === 'smart-connections';
     },
 
+    params: active_note,
     get_scope({ env }) {
       return env.connections_lists;
     },

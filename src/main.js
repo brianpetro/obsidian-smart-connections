@@ -54,13 +54,12 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
 
   onload() {
     this.SmartEnv.create(this, this.smart_env_config);
-    // Late activation has no Connections collections until the next load.
-    if (this.env?.plugin_states?.[this.manifest.id] === 'deferred') return;
+    if (!this.is_registered) return;
     this.addSettingTab(new this.ConnectionsSettingsTab(this.app, this));
     add_smart_dice_icon();
     this.register_item_views({skip_command_registration: true});
-    // Register ribbons before Obsidian restores their saved positions.
-    this.register_ribbon_actions();
+    this.wrap_connections_view_open();
+    register_smart_connections_codeblock(this);
     this.initialize_on_layout_ready();
   }
 
@@ -68,25 +67,20 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
     // console.log("Unloading Smart Connections plugin");
     this.connections_footer_view?.unload();
     this._notices?.unload(); // The environment owns shared notices.
-    this.env?.unload_main?.(this);
   }
 
   async initialize() {
-    this.smart_connections_view = null;
-    this.is_new_user().then(async (is_new) => {
+    this.is_new_user().then((is_new) => {
       if (!is_new || !this.is_registered) return;
       window.setTimeout(() => {
+        if (!this.is_registered) return;
+        if (!ConnectionsItemView.get_leaf(this.app.workspace)) this.open_connections_view();
         StoryModal.open(this, {
           title: 'Getting Started With Smart Connections',
           url: 'https://smartconnections.app/story/smart-connections-getting-started/?utm_source=sc-op-new-user',
         });
       }, 1000);
-      await this.SmartEnv.wait_for({ loaded: true });
-      window.setTimeout(() => {
-        this.apply_connections_view_location();
-        this.open_connections_view();
-      }, 1000);
-      this.add_to_gitignore("\n\n# Ignore Smart Environment folder\n.smart-env");
+      return this.add_to_gitignore("\n\n# Ignore Smart Environment folder\n.smart-env");
     }).catch(console.error);
     await this.SmartEnv.wait_for({ loaded: true });
     migrate_connections_display_settings(
@@ -94,11 +88,9 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
       this.env.config.components.connections_list_item_v4 ? 'connections_list_item_v4' : undefined,
     );
     migrate_hidden_connections_collection(this.env.smart_sources);
-    this.register_command_actions();
-    this.wrap_connections_view_open();
+    // A restored or newly opened leaf can already be displaying load progress.
     this.apply_connections_view_location();
     this.register_connections_view_location_listener();
-    register_smart_connections_codeblock(this);
     if (!this.connections_footer_view) {
       this.registerEditorExtension(connections_footer_plugin);
       this.connections_footer_view = new ConnectionsFooterView(this);
@@ -114,9 +106,8 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
    * @returns {void}
    */
   apply_connections_view_location() {
-    const connections_view_location = this.env?.connections_lists?.settings?.connections_view_location ?? 'right';
+    const connections_view_location = this.settings.connections_lists?.connections_view_location ?? 'right';
     ConnectionsItemView.default_open_location = connections_view_location === 'left' ? 'left' : 'right';
-    this.ensure_connections_view_leaf_location();
   }
 
   wrap_connections_view_open() {
@@ -125,7 +116,8 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
     }
     this._open_connections_view_base = this.open_connections_view.bind(this); // added on register by SmartItemView
     this.open_connections_view = (...args) => {
-      this.ensure_connections_view_leaf_location();
+      this.apply_connections_view_location();
+      if (this.env.state === 'loaded') this.ensure_connections_view_leaf_location();
       return this._open_connections_view_base(...args);
     };
   }
@@ -148,6 +140,7 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
     this.connections_view_location_listener = this.env.events.on('settings:changed', (event) => {
       if (!event?.path?.includes?.('connections_view_location')) return;
       this.apply_connections_view_location();
+      this.ensure_connections_view_leaf_location();
     });
   }
 

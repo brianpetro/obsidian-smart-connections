@@ -15,7 +15,7 @@ function create_env(saved_settings = {}) {
   return env;
 }
 
-test('display migration waits for SmartEnv and runs once before registering Connections surfaces', async t => {
+test('display migration waits for SmartEnv and runs once before initializing the footer', async t => {
   const env = create_env({ connections_list_component_key: 'connections_list_v3' });
   let release_env;
   const ready = new Promise(resolve => { release_env = resolve; });
@@ -28,7 +28,7 @@ test('display migration waits for SmartEnv and runs once before registering Conn
   t.is(env.connections_lists.settings.connections_list_component_key, 'connections_list_v3');
   release_env();
   await initializing;
-  t.deepEqual(calls, ['display_migration', 'hidden_migration', 'commands', 'view', 'codeblock', 'footer']);
+  t.deepEqual(calls, ['display_migration', 'hidden_migration', 'view', 'footer']);
   t.is(env.connections_lists.settings.connections_graph_component_key, 'none');
   t.is(env.connections_lists.settings.components.connections_list.connections_list_item_component_key, 'connections_list_item_v3');
   t.false('connections_list_component_key' in env.connections_lists.settings);
@@ -64,7 +64,7 @@ test('plugin initialization retains explicit new preferences over legacy choices
 });
 
 for (const layout_ready of [false, true]) {
-  test(`ribbons register during onload when the layout is ${layout_ready ? 'already ready' : 'not yet restored'}`, (t) => {
+  test(`ribbons and commands register during onload when the layout is ${layout_ready ? 'already ready' : 'not yet restored'}`, (t) => {
     const { plugin, calls } = create_plugin_fixture(create_env());
     let layout_callback;
     plugin._smart_env_config = { actions: {} };
@@ -98,12 +98,25 @@ for (const layout_ready of [false, true]) {
 
     plugin.onload();
 
-    const startup_calls = ['env', 'settings', 'icons', 'views', 'ribbons', 'layout'];
+    const startup_calls = ['env', 'settings', 'icons', 'views', 'codeblock', 'commands', 'ribbons', 'layout'];
     t.deepEqual(calls, layout_ready ? [...startup_calls, 'initialize'] : startup_calls);
     if (!layout_ready) layout_callback();
     t.deepEqual(calls, [...startup_calls, 'initialize']);
   });
 }
+
+test('explicit Open reconciles an existing leaf only after loading', t => {
+  const env = create_env();
+  const { plugin, calls } = create_plugin_fixture(env);
+  plugin.open_connections_view = () => calls.push('open');
+  plugin.ensure_connections_view_leaf_location = () => calls.push('relocate');
+  Object.getPrototypeOf(plugin).wrap_connections_view_open.call(plugin);
+  env.state = 'loading';
+  plugin.open_connections_view();
+  env.state = 'loaded';
+  plugin.open_connections_view();
+  t.deepEqual(calls, ['view', 'open', 'view', 'relocate', 'open']);
+});
 
 test('a deferred Connections install waits for its own collections and preserves shared notices', t => {
   const { plugin, calls } = create_plugin_fixture(create_env());

@@ -15,6 +15,7 @@ export async function connections_list_open_view(params = {}) {
 
 export const ribbon_icons = {
   connections: {
+    before_load: true,
     icon_name: 'smart-connections',
     description: 'Smart Connections: Open connections view',
 
@@ -34,6 +35,7 @@ export const ribbon_icons = {
 
 export const commands = {
   'smart-connections-view': {
+    before_load: true,
     name: 'Open: Connections view',
 
     register_when({ plugin }) {

@@ -1,3 +1,6 @@
+import { MarkdownRenderChild } from 'obsidian';
+import { wait_for_env_to_load } from 'obsidian-smart-env/utils/wait_for_env_to_load.js';
+
 /**
  * Register markdown processor for smart-connections codeblocks.
  * @param {object} plugin
@@ -5,8 +8,20 @@
 export async function register_smart_connections_codeblock(plugin) {
   plugin.registerMarkdownCodeBlockProcessor(
     'smart-connections',
-    async (cb_content, container, mpp_ctx) => {
+    async function process_codeblock(cb_content, container, mpp_ctx) {
       container.empty();
+      if (plugin.env.state !== 'loaded') {
+        const child = Object.assign(new MarkdownRenderChild(container.createDiv()), { plugin });
+        plugin.SmartEnv.create_env_getter(child);
+        mpp_ctx.addChild(child);
+        // Return immediately so restoring a note never waits for a user to request loading.
+        wait_for_env_to_load(child).then(ready => {
+          if (ready && child.containerEl.parentElement === container) {
+            return process_codeblock(cb_content, container, mpp_ctx);
+          }
+        }).catch(console.error);
+        return;
+      }
       container.createEl('span', { text: 'Loading…' });
       const cb_config = JSON.parse(cb_content.trim() || '{}');
       const env = plugin.env;

@@ -1,7 +1,6 @@
 import { Collection } from 'smart-collections';
 import { parse_frontmatter_filter_lines } from 'smart-entities/utils/frontmatter_filter.js';
 import { ConnectionsList } from '../items/connections_list.js';
-import { migrate_connections_lists_settings } from '../../migrations/migrate_connections_lists_settings.js';
 import { insert_settings_after } from '../utils/insert_settings_after.js';
 
 /**
@@ -26,11 +25,6 @@ export const connections_filter_config = {
 export class ConnectionsLists extends Collection {
   static version = 1;
   process_load_queue() {} // no persisting data (for now)
-
-  constructor(env, opts = {}) {
-    migrate_connections_lists_settings(env); // probably should be removed soon
-    super(env, opts);
-  }
 
   static get default_settings() {
     return {

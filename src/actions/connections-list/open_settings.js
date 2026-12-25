@@ -5,7 +5,7 @@
  * @returns {Promise<boolean>}
  */
 export async function connections_list_open_settings() {
-  const plugin = this.env?.smart_connections_plugin || this.env?.plugin || this.env?.main;
+  const plugin = this.env?.smart_connections_plugin;
   const app = plugin?.app || this.env?.obsidian_app;
   if (!app?.setting) return false;
 

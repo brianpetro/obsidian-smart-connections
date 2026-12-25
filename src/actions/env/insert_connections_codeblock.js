@@ -18,6 +18,7 @@ export function env_insert_connections_codeblock(params = {}) {
 
 export const commands = {
   'insert-connections-codeblock': {
+    before_load: true,
     name: 'Insert: Connections codeblock',
     context: 'editor',
 

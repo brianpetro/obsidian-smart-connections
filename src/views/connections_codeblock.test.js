@@ -3,8 +3,9 @@ import test from 'ava';
 import { create_feedback_fixture } from '../../test/fixtures/connections_feedback.js';
 import { create_node, load_component } from '../../test/fixtures/presentation_surface.js';
 
-async function register_codeblock(settings) {
+async function register_codeblock(settings, wait_for_env_to_load) {
   const fixture = create_feedback_fixture();
+  fixture.env.state = wait_for_env_to_load ? 'init' : 'loaded';
   fixture.target.connections = fixture.list;
   const calls = [];
   const callbacks = new Map();
@@ -12,20 +13,53 @@ async function register_codeblock(settings) {
   fixture.env.smart_view = { attach_disposer() {} };
   fixture.env.smart_components = { async render_component(key, scope, opts) { calls.push({ key, scope, opts }); return create_node(); } };
   let processor;
-  const plugin = { env: fixture.env, registerMarkdownCodeBlockProcessor(key, callback) { processor = callback; } };
+  const plugin = {
+    env: fixture.env,
+    SmartEnv: { create_env_getter(child) { child.env = plugin.env; } },
+    registerMarkdownCodeBlockProcessor(key, callback) { processor = callback; },
+  };
   const container = create_node();
-  container.empty = () => { container.children = []; };
+  container.createDiv = () => container.appendChild({ parentElement: container });
+  container.empty = () => {
+    for (const child of container.children) child.parentElement = null;
+    container.children = [];
+  };
   container.createEl = (_tag, opts = {}) => {
     const node = create_node();
     node.textContent = opts.text ?? '';
     return container.appendChild(node);
   };
-  const { register_smart_connections_codeblock } = load_component(new URL('./connections_codeblock.js', import.meta.url), ['register_smart_connections_codeblock']);
+  const { register_smart_connections_codeblock } = load_component(new URL('./connections_codeblock.js', import.meta.url), ['register_smart_connections_codeblock'], {
+    MarkdownRenderChild: class { constructor(el) { this.containerEl = el; } },
+    wait_for_env_to_load,
+  });
   await register_smart_connections_codeblock(plugin);
-  await processor(JSON.stringify(settings), container, { sourcePath: fixture.target.key });
+  const context = { sourcePath: fixture.target.key, addChild() {} };
+  await processor(JSON.stringify(settings), container, context);
   await new Promise(resolve => setImmediate(resolve));
-  return { ...fixture, calls, callbacks, processor, container };
+  return { ...fixture, calls, callbacks, processor, container, context };
 }
+
+test('a restored codeblock waits passively and only the current block renders on readiness', async t => {
+  let release;
+  const ready = new Promise(resolve => { release = resolve; });
+  const fixture = await register_codeblock({ results_limit: 1 }, child => {
+    t.is(child.env, child.plugin.env);
+    return ready;
+  });
+  t.is(fixture.calls.length, 0);
+  await fixture.processor('{"results_limit":3}', fixture.container, fixture.context);
+  t.is(fixture.calls.length, 0);
+  fixture.env.state = 'loaded';
+  release(true);
+  await new Promise(resolve => setImmediate(resolve));
+  t.deepEqual(fixture.calls.map(call => call.opts.connections_settings), [{ results_limit: 3 }]);
+});
+
+test('a closed codeblock does not query the index after loading', async t => {
+  const fixture = await register_codeblock({}, async () => false);
+  t.is(fixture.calls.length, 0);
+});
 
 test('current and empty codeblock settings pass through without merging global query defaults', async t => {
   for (const settings of [
