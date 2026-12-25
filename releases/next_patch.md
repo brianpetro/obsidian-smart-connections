@@ -75,3 +75,6 @@ Enhance footer connections functionality with deferred loading and improved init
 
 
 Add icons to connection commands and enhance footer functionality
+
+
+Refactor footer connection commands and improve cleanup logic in footer view
