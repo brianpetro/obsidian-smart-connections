@@ -2,8 +2,34 @@
   display: none;
 }
 
+/* Keep the footer above Obsidian's flexible backlinks row so spare space stays below both panels. */
+.cm-sizer.has-backlinks:has(> .sc-connections-footer:not(.sc-connections-footer-hidden)) {
+  grid-template-rows:
+    [title] auto
+    [properties] auto
+    [text] auto
+    [sc-connections] auto
+    [backlinks] minmax(min-content, 1fr);
+
+  > .sc-connections-footer {
+    grid-column: 1 / -1;
+    grid-row: sc-connections;
+  }
+}
+
+.sc-connections-footer {
+  min-width: 0;
+  border-top: var(--border-width, 1px) solid var(--background-modifier-border);
+
+  > .status-bar-mobile {
+    position: relative;
+    border-style: none;
+  }
+}
+
 .sc-footer-backlink-pane {
   position: relative;
+  padding: var(--size-4-3) 0 0;
 }
 
 .sc-footer-connections-icon {

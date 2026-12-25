@@ -33,7 +33,7 @@ function apply_footer_fold_state(header_container, list_container, folded) {
 export async function build_html(view, opts = {}) {
   // Previous footer wrapper kept the legacy "connections-view-early" class:
   // <div class="connections-view connections-footer-view sc-connections-view connections-view-early">
-  const html = `<div class="embedded-backlinks">
+  const html = `<div class="sc-connections-footer">
     <div class="backlink-pane sc-footer-backlink-pane">
       <div class="tree-item-self is-clickable" aria-label="Click to collapse">
         <div class="sc-footer-connections-icon" aria-hidden="true">
