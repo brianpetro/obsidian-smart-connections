@@ -2,7 +2,8 @@
  * @file connections_footer_view.js
  * @description Renders the Smart Connections footer decoration using the
  */
-import { Platform } from 'obsidian';
+import { MarkdownRenderChild, Platform } from 'obsidian';
+import { wait_for_env_to_load } from 'obsidian-smart-env/utils/wait_for_env_to_load.js';
 import { render as render_connections_footer_view_component } from '../components/connections_footer_view.js';
 import { set_connections_footer_dom_effect } from './connections_footer_deco.js';
 
@@ -51,7 +52,8 @@ export class ConnectionsFooterView {
   constructor(plugin) {
     this.plugin = plugin;
     this.app = plugin.app;
-    this.register_env_listeners();
+    // The deferred shell must not render results in response to settings migrations.
+    if (this.env.state !== 'init') this.register_env_listeners();
     this.container_map = {};
     this._detach_visibility_guard = null;
   }
@@ -78,6 +80,7 @@ export class ConnectionsFooterView {
       ticking = true;
       schedule_next_frame(() => {
         ticking = false;
+        if (this._detach_visibility_guard !== detach) return;
         if (is_last_line_visible(editor_view)) {
           this.detach_visibility_guard();
           this.render_view();
@@ -91,11 +94,12 @@ export class ConnectionsFooterView {
     scroll_target.addEventListener('scroll', on_scroll, { passive: true });
     window.addEventListener('resize', on_resize);
 
-    this._detach_visibility_guard = () => {
+    const detach = () => {
       try { scroll_target.removeEventListener('scroll', on_scroll); } catch { /* Ignore cleanup failures. */ }
       try { window.removeEventListener('resize', on_resize); } catch { /* Ignore cleanup failures. */ }
       this._detach_visibility_guard = null;
     };
+    this._detach_visibility_guard = detach;
   }
 
   detach_visibility_guard() {
@@ -104,10 +108,48 @@ export class ConnectionsFooterView {
     }
   }
 
+  /** Only mount the load prompt when the footer is enabled and the last line is visible. */
+  async wait_for_env() {
+    const { plugin } = this;
+    const child = new MarkdownRenderChild(createDiv());
+    child.plugin = plugin;
+    plugin.SmartEnv.create_env_getter(child);
+    plugin.addChild(child);
+    this.deferred_child = child;
+    child.register(() => {
+      this.detach_visibility_guard();
+      this.deferred_footer?.remove();
+      this.deferred_footer = null;
+      this.deferred_child = null;
+    });
+
+    // SmartEnv starts emitting sources:opened only after the index loads.
+    const refresh = () => schedule_next_frame(() => {
+      if (this.deferred_child === child && this.env.connections_lists.settings.footer_connections) {
+        this.render_view().catch(console.error);
+      }
+    });
+    child.registerEvent(this.app.workspace.on('file-open', refresh));
+    child.registerEvent(this.app.workspace.on('active-leaf-change', refresh));
+    child.register(this.env.events.on('settings:changed', (event) => {
+      if (event.path_string !== 'connections_lists.footer_connections') return;
+      if (this.env.connections_lists.settings.footer_connections) refresh();
+      else this.remove();
+    }));
+    refresh();
+    // On failure the shared prompt displays the error until the plugin unloads.
+    await plugin.SmartEnv.wait_for({ loaded: true });
+    if (this.deferred_child === child) plugin.removeChild(child);
+  }
+
   async render_view(params = {}) {
     if (!this.env.connections_lists?.settings?.footer_connections) return this.remove();
     const editor_view = this.plugin.get_editor_view();
     if (!editor_view) return;
+
+    if (this.deferred_footer && !editor_view.dom.contains(this.deferred_footer)) {
+      this.deferred_footer.remove();
+    }
 
     // Gate: only render once the last line is visible
     if (!is_last_line_visible(editor_view)) {
@@ -121,6 +163,20 @@ export class ConnectionsFooterView {
     }
 
     this.detach_visibility_guard();
+
+    if (this.deferred_child) {
+      if (!this.deferred_footer) {
+        const child = this.deferred_child;
+        const container = await render_connections_footer_view_component.call(this.env.smart_view, this);
+        if (this.deferred_child !== child || this.deferred_footer || editor_view !== this.plugin.get_editor_view()
+          || !this.env.connections_lists.settings.footer_connections) return;
+        this.deferred_footer = container;
+        container.querySelector('.connections-list-container').appendChild(child.containerEl);
+        wait_for_env_to_load(child).catch(console.error);
+      }
+      editor_view.dispatch({ effects: [set_connections_footer_dom_effect.of(this.deferred_footer)] });
+      return;
+    }
 
     const entity = get_active_entity(this.env, this.app.workspace);
     if (!entity) {
@@ -166,6 +222,7 @@ export class ConnectionsFooterView {
   }
 
   remove() {
+    this.deferred_footer?.remove();
     const editor_view = this.plugin.get_editor_view();
     this.detach_visibility_guard();
     if (editor_view) {
@@ -178,6 +235,7 @@ export class ConnectionsFooterView {
   }
 
   register_env_listeners() {
+    if (this.env_listeners?.length) return;
     let handle_current_source_debounce;
     this.register_env_listener('sources:opened', () => {
       if (handle_current_source_debounce) window.clearTimeout(handle_current_source_debounce);
@@ -187,6 +245,13 @@ export class ConnectionsFooterView {
     });
     this.register_env_listener('settings:changed', (event) => {
       if (event.path_string === 'connections_lists.components.connections_graph_v1.render_links') return;
+      // Let the mobile palette close before resolving the active editor.
+      if (event.path_string === 'connections_lists.footer_connections' && Platform.isMobile) {
+        schedule_next_frame(() => {
+          if (this.env_listeners?.length) this.render_view({ force: true });
+        });
+        return;
+      }
       if(event.path?.includes('connections_lists')) {
         this.render_view({ force: true });
       }

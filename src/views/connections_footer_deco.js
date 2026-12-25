@@ -16,7 +16,8 @@ export const connections_footer_plugin = ViewPlugin.fromClass(
     }
 
     destroy() {
-      if (this.container_el?.isConnected) {
+      // The deferred prompt may have moved to another editor.
+      if (this.container_el?.isConnected && this.view.dom.contains(this.container_el)) {
         this.container_el.remove();
       }
     }

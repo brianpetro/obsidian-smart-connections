@@ -82,7 +82,19 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
       }, 1000);
       return this.add_to_gitignore("\n\n# Ignore Smart Environment folder\n.smart-env");
     }).catch(console.error);
-    await this.SmartEnv.wait_for({ loaded: true });
+    // Share deferred settings initialization without requesting the index.
+    if (this.env.state === 'init' && this.env.init && (this.env.defer_loading || Obsidian.Platform.isMobile)) {
+      await this.env.init().catch(() => this.SmartEnv.wait_for({ loaded: true }));
+      if (!this.is_registered) return;
+    }
+    if (this.env.state === 'init' && this.env.connections_lists) {
+      this.register_connections_footer();
+      await this.connections_footer_view.wait_for_env();
+      if (!this.is_registered) return;
+    } else {
+      await this.SmartEnv.wait_for({ loaded: true });
+    }
+    if (this._loaded === false) return;
     migrate_connections_display_settings(
       this.env.connections_lists.settings,
       this.env.config.components.connections_list_item_v4 ? 'connections_list_item_v4' : undefined,
@@ -91,10 +103,7 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
     // A restored or newly opened leaf can already be displaying load progress.
     this.apply_connections_view_location();
     this.register_connections_view_location_listener();
-    if (!this.connections_footer_view) {
-      this.registerEditorExtension(connections_footer_plugin);
-      this.connections_footer_view = new ConnectionsFooterView(this);
-    }
+    this.register_connections_footer();
     this.toggled_footer_connections();
     await this.check_for_updates();
   }
@@ -201,6 +210,12 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
       return null;
     }
     return markdown_view.editor?.cm || null;
+  }
+
+  register_connections_footer() {
+    if (this.connections_footer_view) return this.connections_footer_view.register_env_listeners();
+    this.registerEditorExtension(connections_footer_plugin);
+    this.connections_footer_view = new ConnectionsFooterView(this);
   }
 
   toggled_footer_connections() {
