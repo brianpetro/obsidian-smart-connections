@@ -66,3 +66,6 @@ Refactor initialization logic and enhance environment setup in SmartConnectionsP
 - Faster Obsidian startup with on-demand loading of Smart Connections.
 - Open the Connections view immediately from the ribbon or command palette and follow loading progress directly in the view.
 - Restored Connections tabs and embedded codeblocks no longer require loading the entire Smart Environment at startup.
+
+
+Addresses issue #1389
