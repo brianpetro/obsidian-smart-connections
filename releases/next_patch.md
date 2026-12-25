@@ -72,3 +72,6 @@ Addresses issue #1389
 
 
 Enhance footer connections functionality with deferred loading and improved initialization
+
+
+Add icons to connection commands and enhance footer functionality
