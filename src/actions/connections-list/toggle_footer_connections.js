@@ -35,43 +35,31 @@ function toggle_footer(settings) {
 
 const footer_icon = 'smart-footer-connections';
 
+const placement = {
+  before_load: true,
+  register_when({ plugin }) {
+    return plugin.manifest.id === 'smart-connections';
+  },
+  params({ plugin }) {
+    return { plugin };
+  },
+  get_scope({ env }) {
+    return env.connections_lists;
+  },
+};
+
 export const commands = {
   'toggle-footer-connections': {
-    before_load: true,
+    ...placement,
     name: 'Toggle: Footer connections',
     icon: footer_icon,
-    direct_callback: true,
-
-    register_when({ plugin }) {
-      return plugin.manifest.id === 'smart-connections';
-    },
-
-    params({ plugin }) {
-      return { plugin };
-    },
-
-    get_scope({ env }) {
-      return env.connections_lists;
-    },
   },
 };
 
 export const ribbon_icons = {
   footer_connections: {
-    before_load: true,
+    ...placement,
     icon_name: footer_icon,
     description: 'Toggle Footer Connections',
-
-    register_when({ plugin }) {
-      return plugin.manifest.id === 'smart-connections';
-    },
-
-    params({ plugin }) {
-      return { plugin };
-    },
-
-    get_scope({ env }) {
-      return env.connections_lists;
-    },
   },
 };

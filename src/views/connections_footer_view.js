@@ -88,15 +88,12 @@ export class ConnectionsFooterView {
       });
     };
 
-    const on_scroll = () => check_and_render();
-    const on_resize = () => check_and_render();
-
-    scroll_target.addEventListener('scroll', on_scroll, { passive: true });
-    window.addEventListener('resize', on_resize);
+    scroll_target.addEventListener('scroll', check_and_render, { passive: true });
+    window.addEventListener('resize', check_and_render);
 
     const detach = () => {
-      try { scroll_target.removeEventListener('scroll', on_scroll); } catch { /* Ignore cleanup failures. */ }
-      try { window.removeEventListener('resize', on_resize); } catch { /* Ignore cleanup failures. */ }
+      try { scroll_target.removeEventListener('scroll', check_and_render); } catch { /* Ignore cleanup failures. */ }
+      try { window.removeEventListener('resize', check_and_render); } catch { /* Ignore cleanup failures. */ }
       this._detach_visibility_guard = null;
     };
     this._detach_visibility_guard = detach;
@@ -237,15 +234,19 @@ export class ConnectionsFooterView {
   register_env_listeners() {
     if (this.env_listeners?.length) return;
     let handle_current_source_debounce;
-    this.register_env_listener('sources:opened', () => {
+    const cancel_source_refresh = () => {
       if (handle_current_source_debounce) window.clearTimeout(handle_current_source_debounce);
+    };
+    this.register_env_listener('sources:opened', () => {
+      cancel_source_refresh();
       handle_current_source_debounce = window.setTimeout(() => {
         this.render_view();
       }, 250);
     });
+    this.env_listeners.push(cancel_source_refresh);
     this.register_env_listener('settings:changed', (event) => {
       if (event.path_string === 'connections_lists.components.connections_graph_v1.render_links') return;
-      // Let the mobile palette close before resolving the active editor.
+      // The active editor can be temporarily unavailable while mobile focus returns.
       if (event.path_string === 'connections_lists.footer_connections' && Platform.isMobile) {
         schedule_next_frame(() => {
           if (this.env_listeners?.length) this.render_view({ force: true });

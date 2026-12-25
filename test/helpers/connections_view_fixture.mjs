@@ -11,7 +11,7 @@ export function load_module(relative_path, names, globals = {}) {
   const source = fs.readFileSync(path.resolve(repo_root, relative_path), 'utf8')
     .replaceAll('\r\n', '\n')
     .replace(/^import[\s\S]*?;\n/gm, '')
-    .replace(/^export /gm, '');
+    .replace(/^export (?:default )?/gm, '');
   const context = vm.createContext({ console, module: { exports: {} }, ...globals });
   new vm.Script(`${source}\nmodule.exports = { ${names.join(', ')} };`, {
     filename: relative_path,

@@ -11,48 +11,34 @@ export const connections_footer_plugin = ViewPlugin.fromClass(
     /* ------------------------------------------------------ lifecycle ---- */
     constructor(view) {
       this.view = view;
-      this.connections_footer_frag = null;
       this.container_el = null;
     }
 
     destroy() {
-      // The deferred prompt may have moved to another editor.
-      if (this.container_el?.isConnected && this.view.dom.contains(this.container_el)) {
-        this.container_el.remove();
-      }
+      if (this.#owns_footer()) this.container_el.remove();
     }
 
     /* ----------------------------------------------------- view updates -- */
     update(update) {
       for (const tr of update.transactions) {
         for (const ef of tr.effects) {
-          if (ef.is(set_connections_footer_dom_effect)) {
-            if (ef.value === null) {
-              this.#set_footer_visibility(false);
-            } else {
-              this.render_footer(ef.value);
-            }
-          }
+          if (ef.is(set_connections_footer_dom_effect)) this.render_footer(ef.value);
         }
       }
     }
 
-    render_footer(container = null) {
+    render_footer(container = this.container_el) {
       if (container) {
-        if (this.container_el && this.container_el !== container && this.container_el.isConnected) {
-          this.container_el.remove();
-        }
-        this.connections_footer_frag = container;
+        if (this.container_el !== container && this.#owns_footer()) this.container_el.remove();
         this.container_el = container;
         this.#ensure_dom_inserted();
       }
-      if (!this.container_el) return;
-      this.#set_footer_visibility(Boolean(this.connections_footer_frag));
+      if (this.#owns_footer()) this.container_el.classList.toggle(FOOTER_HIDDEN_CLASS, !container);
     }
 
-    #set_footer_visibility(visible) {
-      if (!this.container_el) return;
-      this.container_el.classList.toggle(FOOTER_HIDDEN_CLASS, !visible);
+    #owns_footer() {
+      // The deferred prompt may have moved to another editor.
+      return this.container_el && this.view.dom.contains(this.container_el);
     }
 
     #ensure_dom_inserted() {

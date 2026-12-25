@@ -10,7 +10,7 @@ test('the footer leaves the embedded backlinks grid row to Obsidian (#1389)', as
   assert.ok(root_classes.includes('sc-connections-footer'));
 });
 
-test('palette, navigation and ribbon toggle the same setting before and after loading', async () => {
+test('checking the footer command is passive and execution shares the ribbon setting', async () => {
   const { commands, ribbon_icons, connections_list_toggle_footer_connections: action } = await import('../src/actions/connections-list/toggle_footer_connections.js');
   const action_entry = load_module('../jsbrains/smart-environment/utils/action_entry.js', [
     'is_action_scope_compatible', 'resolve_action_scope', 'run_action_entry',
@@ -36,10 +36,11 @@ test('palette, navigation and ribbon toggle the same setting before and after lo
   assert.equal(plugin.command.id, 'toggle-footer-connections');
   assert.equal(plugin.command.icon, 'smart-footer-connections');
   assert.equal(plugin.command.icon, plugin.ribbon_icon);
-  assert.equal(typeof plugin.command.callback, 'function');
-  assert.equal(plugin.command.checkCallback, undefined);
+  assert.equal(plugin.command.callback, undefined);
+  assert.equal(plugin.command.checkCallback(true), true);
+  assert.equal(loads, 0);
   assert.equal(env.connections_lists, undefined);
-  plugin.command.callback();
+  assert.equal(plugin.command.checkCallback(false), true);
   await flush();
   assert.equal(loads, 0);
   assert.equal(env.connections_lists.settings.footer_connections, true);
@@ -47,19 +48,45 @@ test('palette, navigation and ribbon toggle the same setting before and after lo
   assert.equal(env.connections_lists.settings.footer_connections, false);
   assert.deepEqual(env.settings, {});
   env.state = 'loaded';
-  plugin.command.callback();
+  assert.equal(plugin.command.checkCallback(true), true);
+  assert.equal(env.connections_lists.settings.footer_connections, false);
+  assert.equal(plugin.command.checkCallback(false), true);
   assert.equal(env.connections_lists.settings.footer_connections, true);
-  plugin.command.callback();
+  assert.equal(plugin.command.checkCallback(false), true);
   assert.equal(env.connections_lists.settings.footer_connections, false);
   assert.equal(loads, 0);
 });
 
+test('a stale editor cannot hide or replace a prompt moved to another editor', () => {
+  const { connections_footer_plugin: Footer } = load_module('src/views/connections_footer_deco.js', ['connections_footer_plugin'], {
+    ViewPlugin: { fromClass: cls => cls },
+    StateEffect: { define: () => ({}) },
+  });
+  let owns_prompt = true;
+  const prompt = {
+    isConnected: true,
+    remove() { assert.fail('removed a moved prompt'); },
+    classList: { toggle() { assert.ok(owns_prompt); } },
+  };
+  const footer = new Footer({ dom: { contains: el => owns_prompt && el === prompt } });
+  const dispatch = value => footer.update({ transactions: [{ effects: [{ is: () => true, value }] }] });
+  dispatch(prompt);
+  owns_prompt = false;
+  dispatch(null);
+  dispatch({ isConnected: true });
+});
+
 test('mobile footer refresh waits for the editor to return and skips unloaded views', () => {
   const frames = [];
+  const timers = new Set();
   const events = new Map();
   const { ConnectionsFooterView } = load_module('src/views/connections_footer_view.js', ['ConnectionsFooterView'], {
     Platform: { isMobile: true },
-    window: { requestAnimationFrame: fn => frames.push(fn) },
+    window: {
+      requestAnimationFrame: fn => frames.push(fn),
+      setTimeout(fn) { timers.add(fn); return fn; },
+      clearTimeout(fn) { timers.delete(fn); },
+    },
   });
   const env = {
     state: 'loaded',
@@ -78,7 +105,10 @@ test('mobile footer refresh waits for the editor to return and skips unloaded vi
   frames.shift()();
   assert.deepEqual(rendered, [editor]);
   refresh();
+  events.get('sources:opened')();
+  assert.equal(timers.size, 1);
   view.unload();
+  assert.equal(timers.size, 0);
   frames.shift()();
   assert.equal(rendered.length, 1);
 });
