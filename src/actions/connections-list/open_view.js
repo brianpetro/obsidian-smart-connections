@@ -37,6 +37,7 @@ export const commands = {
   'smart-connections-view': {
     before_load: true,
     name: 'Open: Connections view',
+    icon: 'smart-connections',
 
     register_when({ plugin }) {
       return plugin.manifest.id === 'smart-connections';

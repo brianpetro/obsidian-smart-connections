@@ -120,6 +120,7 @@ function active_note({ plugin, click_event }) {
 export const commands = {
   'smart-connections-random': {
     name: 'Open: Random note from connections',
+    icon: 'smart-dice',
 
     register_when({ plugin }) {
       return plugin.manifest.id === 'smart-connections';

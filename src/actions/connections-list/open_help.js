@@ -32,6 +32,7 @@ export const commands = {
   'smart-connections-getting-started': {
     before_load: true,
     name: 'Show: Getting started slideshow',
+    icon: 'help-circle',
 
     register_when({ plugin }) {
       return plugin.manifest.id === 'smart-connections';

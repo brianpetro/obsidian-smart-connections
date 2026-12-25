@@ -20,6 +20,7 @@ export const commands = {
   'insert-connections-codeblock': {
     before_load: true,
     name: 'Insert: Connections codeblock',
+    icon: 'code',
     context: 'editor',
 
     register_when({ plugin }) {
