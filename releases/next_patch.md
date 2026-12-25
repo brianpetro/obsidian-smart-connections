@@ -61,3 +61,8 @@ Improved: Connections view should update to current note when going from hidden 
 
 
 Refactor initialization logic and enhance environment setup in SmartConnectionsPlugin
+
+
+- Faster Obsidian startup with on-demand loading of Smart Connections.
+- Open the Connections view immediately from the ribbon or command palette and follow loading progress directly in the view.
+- Restored Connections tabs and embedded codeblocks no longer require loading the entire Smart Environment at startup.
