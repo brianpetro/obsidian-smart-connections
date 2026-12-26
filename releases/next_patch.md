@@ -78,3 +78,8 @@ Add icons to connection commands and enhance footer functionality
 
 
 Refactor footer connection commands and improve cleanup logic in footer view
+
+
+- Open and edit Connections settings without loading the full environment.
+- Preserve graph, footer and result-style preferences across upgrades, including changes made before loading completes.
+- Fixed dependent settings failing to update after reopening the settings tab.
