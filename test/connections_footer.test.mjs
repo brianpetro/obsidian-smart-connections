@@ -96,6 +96,11 @@ test('mobile footer refresh waits for the editor to return and skips unloaded vi
   const view = new ConnectionsFooterView({ env, get_editor_view: () => editor });
   const rendered = [];
   view.render_view = () => rendered.push(view.plugin.get_editor_view());
+  events.get('settings:changed')({
+    path: ['connections_lists', 'connections_view_location'], path_string: 'connections_lists.connections_view_location',
+  });
+  assert.deepEqual(rendered, []);
+  assert.equal(frames.length, 0);
   const refresh = () => events.get('settings:changed')({
     path: ['connections_lists', 'footer_connections'], path_string: 'connections_lists.footer_connections',
   });

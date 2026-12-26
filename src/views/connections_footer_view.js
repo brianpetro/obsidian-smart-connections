@@ -245,6 +245,7 @@ export class ConnectionsFooterView {
     });
     this.env_listeners.push(cancel_source_refresh);
     this.register_env_listener('settings:changed', (event) => {
+      if (event.path_string === 'connections_lists.connections_view_location') return;
       if (event.path_string === 'connections_lists.components.connections_graph_v1.render_links') return;
       // The active editor can be temporarily unavailable while mobile focus returns.
       if (event.path_string === 'connections_lists.footer_connections' && Platform.isMobile) {

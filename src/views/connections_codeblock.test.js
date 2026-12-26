@@ -72,9 +72,10 @@ test('current and empty codeblock settings pass through without merging global q
   }
 });
 
-test('link-only settings changes do not rebuild codeblocks; ordinary query settings still do', async t => {
+test('link and sidebar location changes do not rebuild codeblocks; ordinary query settings still do', async t => {
   const fixture = await register_codeblock({});
   const on_change = fixture.callbacks.get('settings:changed');
+  on_change({ path: ['connections_lists', 'connections_view_location'], path_string: 'connections_lists.connections_view_location' });
   on_change({ path: ['connections_lists', 'components', 'connections_graph_v1', 'render_links'], path_string: 'connections_lists.components.connections_graph_v1.render_links' });
   t.is(fixture.calls.length, 1);
   on_change({ path: ['connections_lists', 'results_limit'], path_string: 'connections_lists.results_limit' });

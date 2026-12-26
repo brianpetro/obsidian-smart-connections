@@ -33,6 +33,24 @@ test('migrates legacy hidden_connections to connections map with prefixed keys',
   t.false('hidden_connections' in source.data);
 });
 
+test('colons in legacy hidden paths and headings do not count as collection prefixes', t => {
+  const source = create_source({ data: { hidden_connections: {
+    'Note.md#Plan: A': 1,
+    'Part: Two.md': 2,
+    'smart_sources:Note.md': 3,
+    'smart_blocks:Note.md#Plan: B': 4,
+  } } });
+
+  migrate_hidden_connections(source);
+
+  t.deepEqual(source.data.connections, {
+    'smart_blocks:Note.md#Plan: A': { hidden: 1 },
+    'smart_sources:Part: Two.md': { hidden: 2 },
+    'smart_sources:Note.md': { hidden: 3 },
+    'smart_blocks:Note.md#Plan: B': { hidden: 4 },
+  });
+});
+
 test('merges with existing connections and preserves other fields', t => {
   const hidden_at = 1700000200000;
   const source = create_source({

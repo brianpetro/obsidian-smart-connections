@@ -18,7 +18,8 @@ function get_collection_prefix(key) {
 
 function ensure_prefixed_key(key) {
   if (typeof key !== 'string') return key;
-  if (key.includes(COLLECTION_SEPARATOR)) return key;
+  if (key.startsWith(SOURCE_COLLECTION + COLLECTION_SEPARATOR)
+    || key.startsWith(BLOCK_COLLECTION + COLLECTION_SEPARATOR)) return key;
   return `${get_collection_prefix(key)}${COLLECTION_SEPARATOR}${key}`;
 }
 

@@ -104,6 +104,11 @@ test('settings and embeddings can still refresh a paused explicit target', async
   const view = await fixture.create_view();
   await view.select_target(fixture.items['C.md']);
   const original_count = fixture.renders.length;
+  fixture.env.events.emit('settings:changed', {
+    path: ['connections_lists', 'connections_view_location'], path_string: 'connections_lists.connections_view_location',
+  });
+  await flush();
+  assert.equal(fixture.renders.length, original_count);
   fixture.env.events.emit('settings:changed', { path: ['connections_lists', 'results_limit'] });
   await flush();
   fixture.env.events.emit('items:embedded', { collection_key: 'smart_sources', keys: ['C.md'] });
