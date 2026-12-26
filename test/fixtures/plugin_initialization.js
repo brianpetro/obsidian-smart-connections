@@ -1,5 +1,5 @@
+import { should_relocate_leaf } from '../../src/utils/view_leaf_location.js';
 import { load_component } from './presentation_surface.js';
-import { migrate_connections_display_settings } from '../../migrations/migrate_connections_display_settings.js';
 import { migrate_hidden_connections_collection } from '../../migrations/migrate_hidden_connections.js';
 
 /** Real Base plugin initialization with explicit simulated Obsidian capabilities. */
@@ -14,13 +14,11 @@ export function create_plugin_fixture(env, wait_for = async () => {}) {
     ReleaseNotesView: class {},
     ScEarlySettingsTab: class {},
     ConnectionsFooterView: class {},
+    ConnectionsItemView: { get_leaf: workspace => workspace.leaf },
+    should_relocate_leaf,
     connections_footer_plugin: {},
     add_smart_dice_icon() { calls.push('icons'); },
     register_smart_connections_codeblock() { calls.push('codeblock'); },
-    migrate_connections_display_settings(...args) {
-      calls.push('display_migration');
-      migrate_connections_display_settings(...args);
-    },
     migrate_hidden_connections_collection(...args) {
       calls.push('hidden_migration');
       migrate_hidden_connections_collection(...args);

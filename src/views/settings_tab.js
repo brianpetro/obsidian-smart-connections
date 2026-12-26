@@ -2,6 +2,8 @@ import { SmartPluginSettingsTab } from "obsidian-smart-env";
 import {render_settings_config} from "obsidian-smart-env/src/utils/render_settings_config.js";
 
 export class ScEarlySettingsTab extends SmartPluginSettingsTab {
+  static settings_after_init = true;
+
   constructor(app, plugin) {
     super(app, plugin);
     this.plugin = plugin;
@@ -9,8 +11,8 @@ export class ScEarlySettingsTab extends SmartPluginSettingsTab {
 
   hide(){
     super.hide?.();
-    this.plugin_container?.empty?.();
     this.turn_off_listener?.();
+    this.turn_off_listener = null;
   }
 
   async render_header(container) {
@@ -20,9 +22,6 @@ export class ScEarlySettingsTab extends SmartPluginSettingsTab {
 
   async render_plugin_settings(container) {
     if (!container) return;
-    container.empty?.();
-    container.createDiv({ text: 'Loading main settings...', cls: 'sc-loading' });
-
     container.empty?.();
 
     const cl_container = container.createDiv({

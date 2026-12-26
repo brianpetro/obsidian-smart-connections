@@ -1,8 +1,8 @@
 /**
  * Replace legacy layouts and graph visibility toggles with graph and result settings.
- * Run once from plugin initialization after SmartEnv loads. New settings win.
- * Apply display defaults here: SmartEnv merges collection defaults before plugin
- * initialization, which would otherwise mask saved legacy choices.
+ * Run during collection initialization, before the first settings edit.
+ * Apply display defaults here because earlier collection defaults would mask
+ * saved legacy choices.
  * @param {object} settings - Persisted connections_lists settings.
  * @param {string} [default_item_key] - Default result style supplied by Pro.
  */
@@ -33,8 +33,10 @@ export function migrate_connections_display_settings(settings, default_item_key)
 
   const item_key = legacy_item_key ?? default_item_key;
   if (item_key) {
-    settings.components ??= {};
-    settings.components.connections_list ??= {};
+    // Malformed display containers must not abort shared initialization.
+    const is_group = value => value && typeof value === 'object' && !Array.isArray(value);
+    if (!is_group(settings.components)) settings.components = {};
+    if (!is_group(settings.components.connections_list)) settings.components.connections_list = {};
     settings.components.connections_list.connections_list_item_component_key ??= item_key;
   }
   delete settings.connections_list_item_component_key;

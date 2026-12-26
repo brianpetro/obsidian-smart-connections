@@ -1,6 +1,7 @@
 import { Collection } from 'smart-collections';
 import { parse_frontmatter_filter_lines } from 'smart-entities/utils/frontmatter_filter.js';
 import { ConnectionsList } from '../items/connections_list.js';
+import { migrate_connections_display_settings } from '../../migrations/migrate_connections_display_settings.js';
 import { insert_settings_after } from '../utils/insert_settings_after.js';
 
 /**
@@ -26,6 +27,15 @@ export class ConnectionsLists extends Collection {
   static version = 1;
   process_load_queue() {} // no persisting data (for now)
 
+  async init() {
+    const migrate = settings => migrate_connections_display_settings(
+      settings,
+      this.config?.components?.connections_list_item_v4 ? 'connections_list_item_v4' : undefined,
+    );
+    if (this.env.smart_settings?.init_group) this.env.smart_settings.init_group(this.collection_key, migrate);
+    else migrate(this.settings);
+  }
+
   static get default_settings() {
     return {
       results_collection_key: 'smart_sources',
@@ -36,7 +46,7 @@ export class ConnectionsLists extends Collection {
       exclude_frontmatter_blocks: true,
       frontmatter_filter_include: '',
       frontmatter_filter_exclude: '',
-      // Graph and result-style defaults are applied by the plugin after migration.
+      // Collection init resolves graph and result-style defaults after reading legacy preferences.
       components: {
         connections_list: {},
         connections_list_item_v3: {

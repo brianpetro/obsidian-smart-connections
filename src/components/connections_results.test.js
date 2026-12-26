@@ -178,7 +178,7 @@ test('graph component events refresh settings so conditional graph controls upda
   tab.env = { events: { on(event_key, callback) {
     t.is(event_key, 'settings:changed');
     handle_change = callback;
-    return () => {};
+    return () => { handle_change = null; };
   } } };
   tab.render_plugin_settings = () => { rerenders++; };
   tab.register_env_events();
@@ -190,6 +190,11 @@ test('graph component events refresh settings so conditional graph controls upda
   t.is(rerenders, 2);
   handle_change({ path: ['connections_lists', 'results_limit'] });
   t.is(rerenders, 2);
+  tab.hide();
+  t.is(handle_change, null);
+  tab.register_env_events();
+  handle_change({ path: ['connections_lists', 'score_algo_key'] });
+  t.is(rerenders, 3);
 });
 
 test('an installed future graph receives the same snapshot as the canonical list', async t => {

@@ -24,7 +24,6 @@ import { connections_footer_plugin } from './views/connections_footer_deco.js';
 import { ConnectionsFooterView } from './views/connections_footer_view.js';
 import { register_smart_connections_codeblock } from "./views/connections_codeblock.js";
 import { migrate_hidden_connections_collection } from '../migrations/migrate_hidden_connections.js';
-import { migrate_connections_display_settings } from '../migrations/migrate_connections_display_settings.js';
 
 export default class SmartConnectionsPlugin extends SmartPlugin {
   SmartEnv = SmartEnv;
@@ -95,10 +94,6 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
       await this.SmartEnv.wait_for({ loaded: true });
     }
     if (this._loaded === false) return;
-    migrate_connections_display_settings(
-      this.env.connections_lists.settings,
-      this.env.config.components.connections_list_item_v4 ? 'connections_list_item_v4' : undefined,
-    );
     migrate_hidden_connections_collection(this.env.smart_sources);
     // A restored or newly opened leaf can already be displaying load progress.
     this.apply_connections_view_location();
@@ -126,7 +121,11 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
     this._open_connections_view_base = this.open_connections_view.bind(this); // added on register by SmartItemView
     this.open_connections_view = (...args) => {
       this.apply_connections_view_location();
-      if (this.env.state === 'loaded') this.ensure_connections_view_leaf_location();
+      // Explicit Open can honor an initialized preference without disturbing a loading leaf.
+      const { state } = this.env;
+      if (state === 'loaded' || (state === 'init' && this.settings.connections_lists?.connections_view_location)) {
+        this.ensure_connections_view_leaf_location();
+      }
       return this._open_connections_view_base(...args);
     };
   }
