@@ -168,9 +168,9 @@ export function settings_config(scope) {
     },
     "connections_view_location": {
       group: "Display",
-      name: "Connections sidebar location",
+      name: "Default Connections sidebar",
       type: "dropdown",
-      description: "Choose which sidebar opens when showing the Connections view.",
+      description: "Choose where new Connections views open. Existing views stay where you put them.",
       option_1: "right|Right sidebar", // DEPRECATED
       option_2: "left|Left sidebar", // DEPRECATED
       options_callback: () => {

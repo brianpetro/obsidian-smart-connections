@@ -32,7 +32,7 @@ test('display settings are ready at collection init while hidden migration waits
   t.false('connections_list_component_key' in env.connections_lists.settings);
   release_env();
   await initializing;
-  t.deepEqual(calls, ['hidden_migration', 'view', 'footer']);
+  t.deepEqual(calls, ['hidden_migration', 'footer']);
 });
 
 test('fresh and legacy display settings initialize silently and keep edits across loading and restart', async t => {
@@ -148,37 +148,53 @@ for (const layout_ready of [false, true]) {
   });
 }
 
-test('explicit Open honors a sidebar change after settings init without loading', async t => {
-  const env = create_env();
-  env.state = 'init';
-  const { plugin } = create_plugin_fixture(env);
-  const workspace = { leftSplit: {}, rightSplit: {} };
-  const leaf = { parent: workspace.rightSplit, detach() { workspace.leaf = null; } };
-  workspace.leaf = leaf;
-  plugin.app = { workspace };
-  delete plugin.apply_connections_view_location;
-  plugin.open_connections_view = () => workspace.leaf;
-  Object.getPrototypeOf(plugin).wrap_connections_view_open.call(plugin);
-  await env.connections_lists.init();
-  t.is(plugin.open_connections_view(), leaf);
-  env.connections_lists.settings.connections_view_location = 'left';
-  t.is(workspace.leaf, leaf);
-  t.is(plugin.open_connections_view(), null);
-  t.is(env.state, 'init');
-});
+for (const state of ['init', 'loading', 'loaded']) {
+  test('Connections only chooses a sidebar for a new leaf during ' + state, async t => {
+    const env = create_env({ connections_view_location: 'left' });
+    const { plugin } = create_plugin_fixture(env);
+    env.state = state;
+    const listeners = new Map();
+    env.events = { on(key, callback) { listeners.set(key, callback); } };
+    env.smart_env_configs = { connections: { main: plugin } };
+    const calls = [];
+    const leaf = { detach() { calls.push('detach'); } };
+    let current = leaf;
+    const workspace = {
+      leftSplit: { collapsed: true, toggle() { calls.push('expand left'); } },
+      rightSplit: { collapsed: true, toggle() { calls.push('expand right'); } },
+      getLeavesOfType: () => current ? [current] : [],
+      getLeftLeaf() { calls.push('left'); return leaf; },
+      getRightLeaf() { calls.push('right'); return leaf; },
+      onLayoutReady() {},
+    };
+    plugin.app = { workspace, viewRegistry: { viewByType: {} } };
+    plugin.registerView = (type, factory) => { plugin.app.viewRegistry.viewByType[type] = factory; };
+    plugin.addSettingTab = () => {};
+    plugin._smart_env_config = {};
+    plugin.SmartEnv.create = () => {};
+    plugin.onload();
+    if (state === 'loaded') await plugin.initialize();
+    const { ConnectionsItemView } = plugin.item_views;
+    ConnectionsItemView.open_leaf = (workspace, target) => calls.push(target === leaf ? 'open' : 'wrong target');
 
-test('explicit Open leaves a loading leaf alone until loading completes', t => {
-  const env = create_env();
-  const { plugin, calls } = create_plugin_fixture(env);
-  plugin.open_connections_view = () => calls.push('open');
-  plugin.ensure_connections_view_leaf_location = () => calls.push('relocate');
-  Object.getPrototypeOf(plugin).wrap_connections_view_open.call(plugin);
-  env.state = 'loading';
-  plugin.open_connections_view();
-  env.state = 'loaded';
-  plugin.open_connections_view();
-  t.deepEqual(calls, ['view', 'open', 'view', 'relocate', 'open']);
-});
+    // A restored editor tab and a user-positioned sidebar both stay in place.
+    plugin.open_connections_view();
+    leaf.parent = workspace.leftSplit;
+    env.settings.connections_lists.connections_view_location = 'right';
+    listeners.get('settings:changed')?.({ path: ['connections_lists', 'connections_view_location'] });
+    t.deepEqual(calls, ['open']);
+    plugin.open_connections_view();
+    t.deepEqual(calls, ['open', 'open']);
+
+    current = null;
+    plugin.open_connections_view();
+    t.deepEqual(calls.splice(2), ['right', 'expand right', 'open']);
+    env.settings.connections_lists.connections_view_location = 'left';
+    ConnectionsItemView.open(workspace, { active: true });
+    t.deepEqual(calls.splice(2), ['left', 'expand left', 'open']);
+    t.is(env.state, state);
+  });
+}
 
 test('a deferred Connections install waits for its own collections and preserves shared notices', t => {
   const { plugin, calls } = create_plugin_fixture(create_env());

@@ -7,6 +7,20 @@ export class ConnectionsItemView extends SmartItemView {
   static get icon_name() { return 'smart-connections'; }
   static get register_open_command() { return false; }
 
+  /** Set by SmartEnv.create_env_getter when the plugin registers its views. */
+  static env;
+
+  static get default_open_location() {
+    return this.env?.settings?.connections_lists?.connections_view_location === 'left' ? 'left' : 'right';
+  }
+
+  static open(workspace, params = {}) {
+    // Reuse the actual leaf without expanding a different sidebar.
+    const leaf = this.get_leaf(workspace);
+    if (leaf) return void this.open_leaf(workspace, leaf, params);
+    super.open(workspace, params);
+  }
+
   constructor(leaf, plugin) {
     super(leaf, plugin);
     this.paused = false;

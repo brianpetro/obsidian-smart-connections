@@ -16,7 +16,6 @@ import { ReleaseNotesView } from "./views/release_notes_view.js";
 
 import { StoryModal } from 'obsidian-smart-env/src/modals/story.js';
 import { add_smart_dice_icon } from "./utils/add_icons.js";
-import { should_relocate_leaf } from "./utils/view_leaf_location.js";
 
 import { SmartPlugin } from "obsidian-smart-env/smart_plugin.js";
 import { ConnectionsItemView } from "./views/connections_item_view.js";
@@ -56,8 +55,8 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
     if (!this.is_registered) return;
     this.addSettingTab(new this.ConnectionsSettingsTab(this.app, this));
     add_smart_dice_icon();
+    this.SmartEnv.create_env_getter(ConnectionsItemView);
     this.register_item_views({skip_command_registration: true});
-    this.wrap_connections_view_open();
     register_smart_connections_codeblock(this);
     this.initialize_on_layout_ready();
   }
@@ -95,62 +94,12 @@ export default class SmartConnectionsPlugin extends SmartPlugin {
     }
     if (this._loaded === false) return;
     migrate_hidden_connections_collection(this.env.smart_sources);
-    // A restored or newly opened leaf can already be displaying load progress.
-    this.apply_connections_view_location();
-    this.register_connections_view_location_listener();
     this.register_connections_footer();
     this.toggled_footer_connections();
     await this.check_for_updates();
   }
 
   get settings() { return this.env?.settings || {}; }
-
-  /**
-   * Sync connections view location with settings.
-   * @returns {void}
-   */
-  apply_connections_view_location() {
-    const connections_view_location = this.settings.connections_lists?.connections_view_location ?? 'right';
-    ConnectionsItemView.default_open_location = connections_view_location === 'left' ? 'left' : 'right';
-  }
-
-  wrap_connections_view_open() {
-    if (this._open_connections_view_base || typeof this.open_connections_view !== 'function') {
-      return;
-    }
-    this._open_connections_view_base = this.open_connections_view.bind(this); // added on register by SmartItemView
-    this.open_connections_view = (...args) => {
-      this.apply_connections_view_location();
-      // Explicit Open can honor an initialized preference without disturbing a loading leaf.
-      const { state } = this.env;
-      if (state === 'loaded' || (state === 'init' && this.settings.connections_lists?.connections_view_location)) {
-        this.ensure_connections_view_leaf_location();
-      }
-      return this._open_connections_view_base(...args);
-    };
-  }
-
-  ensure_connections_view_leaf_location() {
-    const workspace = this.app?.workspace;
-    if (!workspace) {
-      return;
-    }
-    const desired_location = ConnectionsItemView.default_open_location;
-    const connections_leaf = ConnectionsItemView.get_leaf(workspace);
-    if (!should_relocate_leaf({ workspace, leaf: connections_leaf, desired_location })) {
-      return;
-    }
-    connections_leaf.detach();
-  }
-
-  register_connections_view_location_listener() {
-    if (this.connections_view_location_listener || !this.env?.events) return;
-    this.connections_view_location_listener = this.env.events.on('settings:changed', (event) => {
-      if (!event?.path?.includes?.('connections_view_location')) return;
-      this.apply_connections_view_location();
-      this.ensure_connections_view_leaf_location();
-    });
-  }
 
   async check_for_updates() {
     if (await this.is_new_plugin_version(this.manifest.version)) {
