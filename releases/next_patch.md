@@ -88,3 +88,7 @@ Refactor footer connection commands and improve cleanup logic in footer view
 - Changing the default Connections sidebar no longer moves or closes existing views.
 - Opening Connections respects your current workspace layout, including views positioned in editor tabs.
 - New Connections views consistently use your preferred sidebar setting
+
+
+Removed extraneous development dependencies
+
