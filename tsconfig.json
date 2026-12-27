@@ -5,11 +5,28 @@
     "noEmit": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "target": "ES2022"
+    "target": "ES2022",
+    "strictNullChecks": true,
+    "strictBindCallApply": true,
+    "types": [
+      "obsidian"
+    ]
   },
   "include": [
     "src/**/*.js",
     "src/**/*.ts",
-    "manifest.json"
+    "manifest.json",
+    "smart_env.config.js",
+    "migrations/**/*.js"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "**/*.test.js",
+    "**/*.spec.js",
+    "**/test/**",
+    "**/tests/**",
+    "**/__tests__/**",
+    "**/test_support/**"
   ]
 }
