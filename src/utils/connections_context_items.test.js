@@ -1,8 +1,9 @@
-import test from 'ava';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
 import { build_connections_context_items } from './connections_context_items.js';
 
-test('includes the source item before visible results', t => {
+test('includes the source item before visible results', () => {
   const source_item = { key: 'note-a' };
   const results = [
     { item: { key: 'note-b' }, score: 0.8 },
@@ -11,14 +12,14 @@ test('includes the source item before visible results', t => {
 
   const context_items = build_connections_context_items({ source_item, results });
 
-  t.deepEqual(context_items, [
+  assert.deepEqual(context_items, [
     { key: 'note-a', score: 1 },
     { key: 'note-b', score: 0.8 },
     { key: 'note-c', score: 0.6 }
   ]);
 });
 
-test('deduplicates by key while preserving scores', t => {
+test('deduplicates by key while preserving scores', () => {
   const source_item = { key: 'note-a', score: 0.5 };
   const results = [
     { item: { key: 'note-a' }, score: 0.9 },
@@ -29,13 +30,13 @@ test('deduplicates by key while preserving scores', t => {
 
   const context_items = build_connections_context_items({ source_item, results });
 
-  t.deepEqual(context_items, [
+  assert.deepEqual(context_items, [
     { key: 'note-a', score: 0.5 },
     { key: 'note-b', score: 0.7 }
   ]);
 });
 
-test('handles missing source by returning visible results only', t => {
+test('handles missing source by returning visible results only', () => {
   const results = [
     { item: { key: 'note-b' }, score: 0.7 },
     { item: { key: 'note-c' }, score: 0.4 }
@@ -43,7 +44,7 @@ test('handles missing source by returning visible results only', t => {
 
   const context_items = build_connections_context_items({ results });
 
-  t.deepEqual(context_items, [
+  assert.deepEqual(context_items, [
     { key: 'note-b', score: 0.7 },
     { key: 'note-c', score: 0.4 }
   ]);

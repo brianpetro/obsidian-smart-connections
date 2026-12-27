@@ -1,4 +1,5 @@
-import test from 'ava';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 
 import {
   apply_hidden_state,
@@ -15,28 +16,28 @@ import {
   resolve_connection_feedback,
 } from './connections_list_item_state.js';
 
-test('build_prefixed_connection_key builds collection-qualified identity', t => {
+test('build_prefixed_connection_key builds collection-qualified identity', () => {
   const key = build_prefixed_connection_key('smart_sources', 'Folder/Note.md');
-  t.is(key, 'smart_sources:Folder/Note.md');
+  assert.equal(key, 'smart_sources:Folder/Note.md');
 });
 
-test('build_prefixed_connection_key prefixes raw source keys containing colons', t => {
+test('build_prefixed_connection_key prefixes raw source keys containing colons', () => {
   const key = build_prefixed_connection_key(
     'smart_sources',
     'Notes/Meeting: Follow-up.md',
   );
-  t.is(key, 'smart_sources:Notes/Meeting: Follow-up.md');
+  assert.equal(key, 'smart_sources:Notes/Meeting: Follow-up.md');
 });
 
-test('build_prefixed_connection_key prefixes raw block keys containing colons', t => {
+test('build_prefixed_connection_key prefixes raw block keys containing colons', () => {
   const key = build_prefixed_connection_key(
     'smart_blocks',
     'Notes/Project.md#Decision: API',
   );
-  t.is(key, 'smart_blocks:Notes/Project.md#Decision: API');
+  assert.equal(key, 'smart_blocks:Notes/Project.md#Decision: API');
 });
 
-test('colon-containing feedback identity round-trips through mutation and resolution', t => {
+test('colon-containing feedback identity round-trips through mutation and resolution', () => {
   const connections = {};
   const candidate = {
     key: 'Notes/Project.md#Decision: API',
@@ -49,81 +50,81 @@ test('colon-containing feedback identity round-trips through mutation and resolu
 
   apply_pinned_state(connections, prefixed_key, 123);
 
-  t.deepEqual(connections, {
+  assert.deepEqual(connections, {
     'smart_blocks:Notes/Project.md#Decision: API': { pinned: 123 },
   });
-  t.deepEqual(
+  assert.deepEqual(
     resolve_connection_feedback({ data: { connections } }, candidate),
     { state: 'pinned' },
   );
 });
 
-test('apply_hidden_state sets hidden timestamp without mutating pinned state', t => {
+test('apply_hidden_state sets hidden timestamp without mutating pinned state', () => {
   const connections = {
     'smart_sources:Other.md': { pinned: 1 },
   };
 
   const updated = apply_hidden_state(connections, 'smart_sources:Other.md', 123);
 
-  t.is(updated, connections);
-  t.deepEqual(updated['smart_sources:Other.md'], { pinned: 1, hidden: 123 });
+  assert.equal(updated, connections);
+  assert.deepEqual(updated['smart_sources:Other.md'], { pinned: 1, hidden: 123 });
 });
 
-test('remove_hidden_state clears hidden flag and preserves pinned flag', t => {
+test('remove_hidden_state clears hidden flag and preserves pinned flag', () => {
   const connections = {
     'smart_sources:Other.md': { hidden: 456, pinned: 1 },
   };
 
   const updated = remove_hidden_state(connections, 'smart_sources:Other.md');
 
-  t.is(updated, connections);
-  t.deepEqual(updated['smart_sources:Other.md'], { pinned: 1 });
+  assert.equal(updated, connections);
+  assert.deepEqual(updated['smart_sources:Other.md'], { pinned: 1 });
 });
 
-test('apply_pinned_state sets pinned timestamp without disturbing hidden state', t => {
+test('apply_pinned_state sets pinned timestamp without disturbing hidden state', () => {
   const connections = {
     'smart_sources:Hidden.md': { hidden: 123 },
   };
 
   const updated = apply_pinned_state(connections, 'smart_sources:Hidden.md', 555);
 
-  t.is(updated, connections);
-  t.deepEqual(updated['smart_sources:Hidden.md'], { hidden: 123, pinned: 555 });
+  assert.equal(updated, connections);
+  assert.deepEqual(updated['smart_sources:Hidden.md'], { hidden: 123, pinned: 555 });
 });
 
-test('remove_pinned_state clears pinned flag and retains hidden', t => {
+test('remove_pinned_state clears pinned flag and retains hidden', () => {
   const connections = {
     'smart_sources:Hidden.md': { hidden: 222, pinned: 333 },
   };
 
   const updated = remove_pinned_state(connections, 'smart_sources:Hidden.md');
 
-  t.is(updated, connections);
-  t.deepEqual(updated['smart_sources:Hidden.md'], { hidden: 222 });
+  assert.equal(updated, connections);
+  assert.deepEqual(updated['smart_sources:Hidden.md'], { hidden: 222 });
 });
 
-test('remove_pinned_state deletes empty records', t => {
+test('remove_pinned_state deletes empty records', () => {
   const connections = {
     'smart_sources:Pinned.md': { pinned: 444 },
   };
 
   const updated = remove_pinned_state(connections, 'smart_sources:Pinned.md');
 
-  t.false(Object.prototype.hasOwnProperty.call(updated, 'smart_sources:Pinned.md'));
+  assert.equal(Object.prototype.hasOwnProperty.call(updated, 'smart_sources:Pinned.md'), false);
 });
 
-test('remove_hidden_state deletes empty entries', t => {
+test('remove_hidden_state deletes empty entries', () => {
   const connections = {
     'smart_sources:Other.md': { hidden: 789 },
   };
 
   const updated = remove_hidden_state(connections, 'smart_sources:Other.md');
 
-  t.is(updated, connections);
-  t.false(Object.prototype.hasOwnProperty.call(updated, 'smart_sources:Other.md'));
+  assert.equal(updated, connections);
+  assert.equal(Object.prototype.hasOwnProperty.call(updated, 'smart_sources:Other.md'), false);
 });
 
-test('remove_all_hidden_states clears hidden flags and reports if changes applied', t => {
+test('remove_all_hidden_states clears hidden flags and reports if changes applied', () => {
   const connections = {
     'smart_sources:Hidden.md': { hidden: 1 },
     'smart_sources:Pinned.md': { pinned: 2 },
@@ -132,14 +133,14 @@ test('remove_all_hidden_states clears hidden flags and reports if changes applie
 
   const changed = remove_all_hidden_states(connections);
 
-  t.true(changed);
-  t.deepEqual(connections, {
+  assert.equal(changed, true);
+  assert.deepEqual(connections, {
     'smart_sources:Pinned.md': { pinned: 2 },
     'smart_sources:Both.md': { pinned: 4 },
   });
 });
 
-test('remove_all_pinned_states clears pinned flags and reports if changes applied', t => {
+test('remove_all_pinned_states clears pinned flags and reports if changes applied', () => {
   const connections = {
     'smart_sources:Hidden.md': { hidden: 1 },
     'smart_sources:Pinned.md': { pinned: 2 },
@@ -148,14 +149,14 @@ test('remove_all_pinned_states clears pinned flags and reports if changes applie
 
   const changed = remove_all_pinned_states(connections);
 
-  t.true(changed);
-  t.deepEqual(connections, {
+  assert.equal(changed, true);
+  assert.deepEqual(connections, {
     'smart_sources:Hidden.md': { hidden: 1 },
     'smart_sources:Both.md': { hidden: 3 },
   });
 });
 
-test('count_hidden_connections tallies connections with hidden flag', t => {
+test('count_hidden_connections tallies connections with hidden flag', () => {
   const connections = {
     'smart_sources:Hidden.md': { hidden: 1 },
     'smart_sources:Pinned.md': { pinned: 2 },
@@ -163,10 +164,10 @@ test('count_hidden_connections tallies connections with hidden flag', t => {
     'smart_sources:NullHidden.md': { hidden: null },
   };
 
-  t.is(count_hidden_connections(connections), 2);
+  assert.equal(count_hidden_connections(connections), 2);
 });
 
-test('count_pinned_connections tallies connections with pinned flag', t => {
+test('count_pinned_connections tallies connections with pinned flag', () => {
   const connections = {
     'smart_sources:Hidden.md': { hidden: 1 },
     'smart_sources:Pinned.md': { pinned: 2 },
@@ -174,27 +175,27 @@ test('count_pinned_connections tallies connections with pinned flag', t => {
     'smart_sources:NullPinned.md': { pinned: null },
   };
 
-  t.is(count_pinned_connections(connections), 2);
+  assert.equal(count_pinned_connections(connections), 2);
 });
 
-test('is_connection_pinned returns true only for entries with pinned flag', t => {
+test('is_connection_pinned returns true only for entries with pinned flag', () => {
   const connections = {
     'smart_sources:Pinned.md': { pinned: 123 },
     'smart_sources:Hidden.md': { hidden: 456 },
   };
 
-  t.true(is_connection_pinned(connections, 'smart_sources:Pinned.md'));
-  t.false(is_connection_pinned(connections, 'smart_sources:Hidden.md'));
-  t.false(is_connection_pinned(connections, 'smart_sources:Missing.md'));
+  assert.equal(is_connection_pinned(connections, 'smart_sources:Pinned.md'), true);
+  assert.equal(is_connection_pinned(connections, 'smart_sources:Hidden.md'), false);
+  assert.equal(is_connection_pinned(connections, 'smart_sources:Missing.md'), false);
 });
 
-test('is_connection_hidden returns true only for entries with hidden flag', t => {
+test('is_connection_hidden returns true only for entries with hidden flag', () => {
   const connections = {
     'smart_sources:Pinned.md': { pinned: 123 },
     'smart_sources:Hidden.md': { hidden: 456 },
   };
 
-  t.true(is_connection_hidden(connections, 'smart_sources:Hidden.md'));
-  t.false(is_connection_hidden(connections, 'smart_sources:Pinned.md'));
-  t.false(is_connection_hidden(connections, 'smart_sources:Missing.md'));
+  assert.equal(is_connection_hidden(connections, 'smart_sources:Hidden.md'), true);
+  assert.equal(is_connection_hidden(connections, 'smart_sources:Pinned.md'), false);
+  assert.equal(is_connection_hidden(connections, 'smart_sources:Missing.md'), false);
 });

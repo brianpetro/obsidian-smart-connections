@@ -7,7 +7,7 @@ export function get_connections_empty_state_markdown(item) {
   const is_short_source = item?.collection_key === 'smart_sources'
     && !item.vec?.length
     && Number.isFinite(item.file?.stat?.size)
-    && item.source_adapter
+    && Number.isFinite(item.source_adapter?.size)
     && typeof item.source_adapter.should_embed === 'undefined'
     && item.should_embed === false
     && Number.isFinite(item.size)

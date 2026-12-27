@@ -1,4 +1,5 @@
-import test from 'ava';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import { collection_tool_action_schemas } from 'obsidian-smart-env/src/utils/collection_tool_action_schemas.js';
 import { connections_tool_action_schemas } from './utils/connections_tool_schemas.js';
 import {
@@ -59,7 +60,7 @@ function create_connections_lists_fixture() {
   };
 }
 
-test('connections_list_get_results preserves the native list result', async (t) => {
+test('connections_list_get_results preserves the native list result', async () => {
   const expected_results = [
     {
       item: {
@@ -73,7 +74,7 @@ test('connections_list_get_results preserves the native list result', async (t) 
   const params = {};
   const connections_list = {
     async get_results(next_params) {
-      t.is(next_params, params);
+      assert.equal(next_params, params);
       return expected_results;
     },
   };
@@ -83,10 +84,10 @@ test('connections_list_get_results preserves the native list result', async (t) 
     params,
   );
 
-  t.is(results, expected_results);
+  assert.equal(results, expected_results);
 });
 
-test('Connections retrieval does not migrate source data', async (t) => {
+test('Connections retrieval does not migrate source data', async () => {
   const source = {
     key: 'Notes/Alpha.md',
     data: {
@@ -117,13 +118,13 @@ test('Connections retrieval does not migrate source data', async (t) => {
   connections_list.filter_and_score = () => [];
   connections_list.emit_event = () => {};
 
-  t.deepEqual(await connections_list.get_results(), []);
+  assert.deepEqual(await connections_list.get_results(), []);
 
-  t.true(Object.hasOwn(source.data, 'hidden_connections'));
-  t.false(Object.hasOwn(source.data, 'connections'));
+  assert.equal(Object.hasOwn(source.data, 'hidden_connections'), true);
+  assert.equal(Object.hasOwn(source.data, 'connections'), false);
 });
 
-test('Connections migration removes equivalent legacy data', (t) => {
+test('Connections migration removes equivalent legacy data', () => {
   const source = {
     data: {
       connections: {
@@ -137,11 +138,11 @@ test('Connections migration removes equivalent legacy data', (t) => {
     },
   };
 
-  t.true(migrate_hidden_connections(source));
-  t.false(Object.hasOwn(source.data, 'hidden_connections'));
+  assert.equal(migrate_hidden_connections(source), true);
+  assert.equal(Object.hasOwn(source.data, 'hidden_connections'), false);
 });
 
-test('Connections load migration queues only migrated sources', (t) => {
+test('Connections load migration queues only migrated sources', () => {
   let queued_count = 0;
   const migrated_source = {
     data: {
@@ -156,11 +157,11 @@ test('Connections load migration queues only migrated sources', (t) => {
   const unchanged_source = {
     data: {},
     queue_save() {
-      t.fail('Unchanged sources must not be queued for save.');
+      assert.fail('Unchanged sources must not be queued for save.');
     },
   };
 
-  t.is(
+  assert.equal(
     migrate_hidden_connections_collection({
       items: {
         migrated_source,
@@ -169,10 +170,10 @@ test('Connections load migration queues only migrated sources', (t) => {
     }),
     1,
   );
-  t.is(queued_count, 1);
+  assert.equal(queued_count, 1);
 });
 
-test('project_connections_list_request creates a fresh unregistered scope', (t) => {
+test('project_connections_list_request creates a fresh unregistered scope', () => {
   const {
     connections_lists,
     env,
@@ -200,15 +201,15 @@ test('project_connections_list_request creates a fresh unregistered scope', (t) 
     { env },
   );
 
-  t.is(first.scope.item, source);
-  t.deepEqual(first.params, {
+  assert.equal(first.scope.item, source);
+  assert.deepEqual(first.params, {
     limit: 8,
     results_collection_key: 'smart_blocks',
     filter,
   });
-  t.not(first.scope, second.scope);
-  t.deepEqual(connections_lists.items, {});
-  t.false(Object.hasOwn(source, 'connections'));
+  assert.notEqual(first.scope, second.scope);
+  assert.deepEqual(connections_lists.items, {});
+  assert.equal(Object.hasOwn(source, 'connections'), false);
 
   const registered = connections_lists.new_item(source);
   const registered_items = { ...connections_lists.items };
@@ -219,15 +220,15 @@ test('project_connections_list_request creates a fresh unregistered scope', (t) 
     { env },
   );
 
-  t.not(third.scope, registered);
-  t.deepEqual(connections_lists.items, registered_items);
-  t.is(source.connections, registered);
+  assert.notEqual(third.scope, registered);
+  assert.deepEqual(connections_lists.items, registered_items);
+  assert.equal(source.connections, registered);
 });
 
-test('project_connections_list_request does not resolve an unmatched source key', (t) => {
+test('project_connections_list_request does not resolve an unmatched source key', () => {
   const { env } = create_connections_lists_fixture();
 
-  t.throws(
+  assert.throws(
     () => project_connections_list_request(
       {
         key: 'Alpha.md',
@@ -238,7 +239,7 @@ test('project_connections_list_request does not resolve an unmatched source key'
   );
 });
 
-test('project_connections_list_result returns the stable public payload', async (t) => {
+test('project_connections_list_result returns the stable public payload', async () => {
   const source = {
     key: 'Notes/Alpha.md',
   };
@@ -256,7 +257,7 @@ test('project_connections_list_result returns the stable public payload', async 
     },
   ];
 
-  t.deepEqual(
+  assert.deepEqual(
     await project_connections_list_result(raw_results, { scope }),
     {
       ok: true,
@@ -271,10 +272,10 @@ test('project_connections_list_result returns the stable public payload', async 
       ],
     },
   );
-  t.is(raw_results[0].item.key, 'Notes/Beta.md');
+  assert.equal(raw_results[0].item.key, 'Notes/Beta.md');
 });
 
-test('project_connections_list_result includes item content when requested', async (t) => {
+test('project_connections_list_result includes item content when requested', async () => {
   let read_count = 0;
   const scope = {
     item: {
@@ -306,8 +307,8 @@ test('project_connections_list_result includes item content when requested', asy
     },
   );
 
-  t.is(read_count, 1);
-  t.deepEqual(result.results[0], {
+  assert.equal(read_count, 1);
+  assert.deepEqual(result.results[0], {
     key: 'Notes/Beta.md',
     collection_key: 'smart_sources',
     score: 0.75,
@@ -315,35 +316,35 @@ test('project_connections_list_result includes item content when requested', asy
   });
 });
 
-test('connections tool metadata selects request and result projection', (t) => {
+test('connections tool metadata selects request and result projection', () => {
   const filter_schema = input_schema.properties.filter;
 
-  t.is(input_schema.properties, connections_tool_action_schemas);
-  t.is(filter_schema, connections_tool_action_schemas.filter);
-  t.not(filter_schema, collection_tool_action_schemas.filter);
+  assert.equal(input_schema.properties, connections_tool_action_schemas);
+  assert.equal(filter_schema, connections_tool_action_schemas.filter);
+  assert.notEqual(filter_schema, collection_tool_action_schemas.filter);
   for (const key of ['exclude_key', 'exclude_key_starts_with', 'exclude_key_includes', 'exclude_key_ends_with']) {
-    t.false(key in filter_schema.properties);
-    t.true(key in collection_tool_action_schemas.filter.properties);
+    assert.equal(key in filter_schema.properties, false);
+    assert.equal(key in collection_tool_action_schemas.filter.properties, true);
   }
-  t.is(tool.input_schema.properties.filter, filter_schema);
-  t.is(output_schema, null);
-  t.is(
+  assert.equal(tool.input_schema.properties.filter, filter_schema);
+  assert.equal(output_schema, null);
+  assert.equal(
     input_schema.properties.limit,
     collection_tool_action_schemas.limit,
   );
-  t.is(
+  assert.equal(
     input_schema.properties.results_collection_key,
     collection_tool_action_schemas.results_collection_key,
   );
-  t.is(input_schema.properties.limit.type, 'integer');
-  t.is(input_schema.properties.limit.minimum, 1);
-  t.deepEqual(input_schema.properties.results_collection_key.enum, [
+  assert.equal(input_schema.properties.limit.type, 'integer');
+  assert.equal(input_schema.properties.limit.minimum, 1);
+  assert.deepEqual(input_schema.properties.results_collection_key.enum, [
     'smart_sources',
     'smart_blocks',
   ]);
-  t.is(filter_schema.type, 'object');
-  t.false(filter_schema.additionalProperties);
-  t.deepEqual(Object.keys(filter_schema.properties), [
+  assert.equal(filter_schema.type, 'object');
+  assert.equal(filter_schema.additionalProperties, false);
+  assert.deepEqual(Object.keys(filter_schema.properties), [
     'exclude_keys',
     'exclude_key_starts_with_any',
     'exclude_key_includes_any',
@@ -355,32 +356,32 @@ test('connections tool metadata selects request and result projection', (t) => {
     'key_includes_any',
     'frontmatter',
   ]);
-  t.is(filter_schema.properties.exclude_keys.items.type, 'string');
-  t.deepEqual(
+  assert.equal(filter_schema.properties.exclude_keys.items.type, 'string');
+  assert.deepEqual(
     filter_schema.properties.frontmatter.properties.include
       .items.properties.value.type,
     ['string', 'null'],
   );
-  t.is(tool.project_request, project_connections_list_request);
-  t.is(tool.project_result, project_connections_list_result);
-  t.deepEqual(tool.input_schema.required, ['key']);
-  t.is(tool.input_schema.properties.limit, input_schema.properties.limit);
-  t.is(
+  assert.equal(tool.project_request, project_connections_list_request);
+  assert.equal(tool.project_result, project_connections_list_result);
+  assert.deepEqual(tool.input_schema.required, ['key']);
+  assert.equal(tool.input_schema.properties.limit, input_schema.properties.limit);
+  assert.equal(
     tool.input_schema.properties.results_collection_key,
     input_schema.properties.results_collection_key,
   );
-  t.is(tool.input_schema.properties.filter, filter_schema);
-  t.is(tool.input_schema.properties.include_content.type, 'boolean');
-  t.is(
+  assert.equal(tool.input_schema.properties.filter, filter_schema);
+  assert.equal(tool.input_schema.properties.include_content.type, 'boolean');
+  assert.equal(
     tool.output_schema.properties.results.items.properties.content.type,
     'string',
   );
-  t.false(tool.output_schema.properties.results.items.required.includes('feedback'));
-  t.deepEqual(
+  assert.equal(tool.output_schema.properties.results.items.required.includes('feedback'), false);
+  assert.deepEqual(
     tool.output_schema.properties.results.items.properties.feedback.properties.state.enum,
     ['pinned', 'hidden'],
   );
-  t.deepEqual(tool.output_schema.required, [
+  assert.deepEqual(tool.output_schema.required, [
     'ok',
     'key',
     'total',
@@ -388,13 +389,13 @@ test('connections tool metadata selects request and result projection', (t) => {
   ]);
 });
 
-test('Connections public routing uses key, with no legacy to schema alias', (t) => {
+test('Connections public routing uses key, with no legacy to schema alias', () => {
   const { env } = create_connections_lists_fixture();
-  t.truthy(tool.input_schema.properties.key);
-  t.is(tool.input_schema.properties.to, undefined);
-  t.truthy(tool.output_schema.properties.key);
-  t.is(tool.output_schema.properties.to, undefined);
-  t.throws(() => project_connections_list_request({ to: 'Notes/Alpha.md' }, { env }), {
+  assert.ok(tool.input_schema.properties.key);
+  assert.equal(tool.input_schema.properties.to, undefined);
+  assert.ok(tool.output_schema.properties.key);
+  assert.equal(tool.output_schema.properties.to, undefined);
+  assert.throws(() => project_connections_list_request({ to: 'Notes/Alpha.md' }, { env }), {
     message: 'Missing required argument: key',
   });
 });

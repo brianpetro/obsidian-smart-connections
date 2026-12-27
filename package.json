@@ -8,7 +8,7 @@
     "build-dev": "node --env-file=.env esbuild.js",
     "release": "node release.js",
     "prepare-release": "node --env-file=.env releases/run_format_release_notes.js",
-    "test": "npx ava --verbose"
+    "test": "node --test \"src/**/*.test.js\" \"migrations/**/*.test.js\" \"test/*.test.mjs\""
   },
   "repository": {
     "type": "git",
@@ -30,7 +30,6 @@
   },
   "homepage": "https://smartconnections.app",
   "devDependencies": {
-    "ava": "^6.0.1",
     "esbuild": "^0.25.9",
     "eslint": "^10.3.0",
     "jsbrains": "github:brianpetro/jsbrains#ba80525b083cf515555cedbdc6294a2d0aa5da68",
@@ -55,15 +54,6 @@
     "smart-sources": "file:../jsbrains/smart-sources",
     "smart-utils": "file:../jsbrains/smart-utils",
     "smart-view": "file:../jsbrains/smart-view"
-  },
-  "ava": {
-    "files": [
-      "*.test.js",
-      "smart-chat/*.test.js",
-      "src/**/*.test.js",
-      "migrations/**/*.test.js"
-    ],
-    "require": []
   },
   "workspaces": [
     "../jsbrains/*"

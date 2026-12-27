@@ -1,10 +1,11 @@
-import test from 'ava';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import { create_feedback_fixture, result_keys } from '../../test/fixtures/connections_feedback.js';
 import { create_node, install_components, load_component, presenter } from '../../test/fixtures/presentation_surface.js';
 import { build_html, render as render_results } from './connections_results.js';
 import { build_html as list_html, post_process as base_list, render as render_list } from './connections_list.js';
 
-test('canonical graph and list receive one shared ranked snapshot', async t => {
+test('canonical graph and list receive one shared ranked snapshot', async () => {
   const fixture = create_feedback_fixture();
   const get_results = fixture.list.get_results.bind(fixture.list);
   let retrievals = 0;
@@ -17,25 +18,25 @@ test('canonical graph and list receive one shared ranked snapshot', async t => {
   });
   const list_call = calls.find(call => call.key === 'connections_list');
   const graph_call = calls.find(call => call.key === 'connections_graph_v1');
-  t.is(retrievals, 1);
-  t.is(graph_call.options.results, list_call.options.results);
-  t.is(graph_call.options.results, fixture.list.results);
-  t.not(graph_call.options.results, visible_results);
-  t.deepEqual(result_keys(visible_results), ['Pinned.md', 'First.md']);
-  t.true(graph_call.options.filter.exclude_keys.includes('Target.md'));
+  assert.equal(retrievals, 1);
+  assert.equal(graph_call.options.results, list_call.options.results);
+  assert.equal(graph_call.options.results, fixture.list.results);
+  assert.notEqual(graph_call.options.results, visible_results);
+  assert.deepEqual(result_keys(visible_results), ['Pinned.md', 'First.md']);
+  assert.equal(graph_call.options.filter.exclude_keys.includes('Target.md'), true);
 });
 
-test('graph disabled still renders the canonical list with one retrieval', async t => {
+test('graph disabled still renders the canonical list with one retrieval', async () => {
   const fixture = create_feedback_fixture();
   const calls = install_components(fixture);
   const root = await fixture.env.smart_components.render_component('connections_results', fixture.list, { show_connections_graph: false });
-  t.is(fixture.queries.length, 1);
-  t.is(calls.filter(call => call.key === 'connections_list').length, 1);
-  t.false(calls.some(call => call.key.startsWith('connections_graph_')));
-  t.deepEqual(root.querySelector('.connections-graph-container').children, []);
+  assert.equal(fixture.queries.length, 1);
+  assert.equal(calls.filter(call => call.key === 'connections_list').length, 1);
+  assert.equal(calls.some(call => call.key.startsWith('connections_graph_')), false);
+  assert.deepEqual(root.querySelector('.connections-graph-container').children, []);
 });
 
-test('an explicitly supplied empty snapshot is not fetched again', async t => {
+test('an explicitly supplied empty snapshot is not fetched again', async () => {
   const fixture = create_feedback_fixture();
   fixture.target.data.connections = {};
   fixture.list.get_results = () => { throw new Error('unexpected retrieval'); };
@@ -45,12 +46,12 @@ test('an explicitly supplied empty snapshot is not fetched again', async t => {
   await fixture.env.smart_components.render_component('connections_results', fixture.list, {
     results, on_visible_results(rows) { visible = rows; },
   });
-  t.is(calls.find(call => call.key === 'connections_list').options.results, results);
-  t.is(calls.find(call => call.key === 'connections_graph_v1').options.results, results);
-  t.deepEqual(visible, []);
+  assert.equal(calls.find(call => call.key === 'connections_list').options.results, results);
+  assert.equal(calls.find(call => call.key === 'connections_graph_v1').options.results, results);
+  assert.deepEqual(visible, []);
 });
 
-test('graph uses the captured snapshot even when another caller replaces the raw cache', async t => {
+test('graph uses the captured snapshot even when another caller replaces the raw cache', async () => {
   const fixture = create_feedback_fixture();
   const calls = install_components(fixture, {
     async connections_list(scope, root, opts) {
@@ -61,31 +62,31 @@ test('graph uses the captured snapshot even when another caller replaces the raw
   await fixture.env.smart_components.render_component('connections_results', fixture.list, {});
   const list_call = calls.find(call => call.key === 'connections_list');
   const graph_call = calls.find(call => call.key === 'connections_graph_v1');
-  t.is(graph_call.options.results, list_call.options.results);
-  t.not(graph_call.options.results, fixture.list.results);
-  t.deepEqual(result_keys(graph_call.options.results), ['Hidden.md', 'First.md']);
+  assert.equal(graph_call.options.results, list_call.options.results);
+  assert.notEqual(graph_call.options.results, fixture.list.results);
+  assert.deepEqual(result_keys(graph_call.options.results), ['Hidden.md', 'First.md']);
 });
 
-test('list markup has no graph slot; the shared presenter owns sibling slots', async t => {
+test('list markup has no graph slot; the shared presenter owns sibling slots', async () => {
   const fixture = create_feedback_fixture();
-  t.false((await list_html(fixture.list)).includes('connections-graph-container'));
+  assert.equal((await list_html(fixture.list)).includes('connections-graph-container'), false);
   const html = await build_html(fixture.list);
-  t.true(html.includes('connections-graph-container'));
-  t.true(html.includes('connections-results-list'));
+  assert.equal(html.includes('connections-graph-container'), true);
+  assert.equal(html.includes('connections-results-list'), true);
 });
 
-test('local graph visibility overrides the persisted display preference', async t => {
+test('local graph visibility overrides the persisted display preference', async () => {
   const fixture = create_feedback_fixture();
   fixture.collection.settings.connections_graph_component_key = 'connections_graph_v1';
   const calls = install_components(fixture);
   const local_settings = Object.freeze({ show_connections_graph: false });
   await fixture.env.smart_components.render_component('connections_results', fixture.list, { connections_settings: local_settings });
-  t.false(calls.some(call => call.key.startsWith('connections_graph_')));
-  t.is(fixture.collection.settings.connections_graph_component_key, 'connections_graph_v1');
-  t.is(calls.find(call => call.key === 'connections_list').options.connections_settings, local_settings);
+  assert.equal(calls.some(call => call.key.startsWith('connections_graph_')), false);
+  assert.equal(fixture.collection.settings.connections_graph_component_key, 'connections_graph_v1');
+  assert.equal(calls.find(call => call.key === 'connections_list').options.connections_settings, local_settings);
 });
 
-test('footer graph settings are independent from view settings', async t => {
+test('footer graph settings are independent from view settings', async () => {
   const fixture = create_feedback_fixture();
   Object.assign(fixture.collection.settings, {
     connections_graph_component_key: 'none',
@@ -93,19 +94,19 @@ test('footer graph settings are independent from view settings', async t => {
   });
   const calls = install_components(fixture);
   await fixture.env.smart_components.render_component('connections_results', fixture.list, { footer: true });
-  t.is(calls.filter(call => call.key === 'connections_graph_v1').length, 1);
-  t.is(calls.filter(call => call.key === 'connections_list').length, 1);
+  assert.equal(calls.filter(call => call.key === 'connections_graph_v1').length, 1);
+  assert.equal(calls.filter(call => call.key === 'connections_list').length, 1);
 });
 
-test('a saved unavailable graph implementation falls back to the base graph', async t => {
+test('a saved unavailable graph implementation falls back to the base graph', async () => {
   const fixture = create_feedback_fixture();
   const calls = install_components(fixture);
   await fixture.env.smart_components.render_component('connections_results', fixture.list, { connections_graph_component_key: 'connections_graph_future' });
-  t.is(calls.filter(call => call.key === 'connections_graph_v1').length, 1);
-  t.false(calls.some(call => call.key === 'connections_graph_future'));
+  assert.equal(calls.filter(call => call.key === 'connections_graph_v1').length, 1);
+  assert.equal(calls.some(call => call.key === 'connections_graph_future'), false);
 });
 
-test('graph failure does not discard the rendered list or its visible result handoff', async t => {
+test('graph failure does not discard the rendered list or its visible result handoff', async () => {
   const fixture = create_feedback_fixture();
   const calls = install_components(fixture, {
     connections_graph_v1() { throw new Error('graph unavailable'); },
@@ -114,17 +115,17 @@ test('graph failure does not discard the rendered list or its visible result han
   const root = await fixture.env.smart_components.render_component('connections_results', fixture.list, {
     on_visible_results(results) { visible = results; },
   });
-  t.deepEqual(result_keys(visible), ['Pinned.md', 'First.md']);
-  t.is(root.querySelector('.connections-list').children.length, 2);
-  t.is(calls.filter(call => call.key === 'connections_list').length, 1);
-  t.true(root.querySelector('.connections-graph-container').children[0].innerHTML.includes('Unable to load graph visualization: graph unavailable'));
+  assert.deepEqual(result_keys(visible), ['Pinned.md', 'First.md']);
+  assert.equal(root.querySelector('.connections-list').children.length, 2);
+  assert.equal(calls.filter(call => call.key === 'connections_list').length, 1);
+  assert.equal(root.querySelector('.connections-graph-container').children[0].innerHTML.includes('Unable to load graph visualization: graph unavailable'), true);
 });
 
-test.serial('graph selection expands and focuses the matching sibling list row', async t => {
+test('graph selection expands and focuses the matching sibling list row', async t => {
   const original_window = globalThis.window;
   const timeouts = [];
   globalThis.window = { setTimeout(callback, delay) { timeouts.push({ callback, delay }); } };
-  t.teardown(() => { if (original_window === undefined) delete globalThis.window; else globalThis.window = original_window; });
+  t.after(() => { if (original_window === undefined) delete globalThis.window; else globalThis.window = original_window; });
   const fixture = create_feedback_fixture();
   install_components(fixture);
   const root = await fixture.env.smart_components.render_component('connections_results', fixture.list, {});
@@ -134,13 +135,13 @@ test.serial('graph selection expands and focuses the matching sibling list row',
   row.scrollIntoView = options => { scroll_options = options; };
   const graph = root.querySelector('.connections-graph-container').children[0];
   graph.listeners['connections:result']({ detail: { collection_key: row.dataset.collection, item_key: row.dataset.key } });
-  t.false(row.classList.contains('sc-collapsed'));
-  t.true(row.classList.contains('sc-result-graph-focus'));
-  t.deepEqual(scroll_options, { block: 'center', behavior: 'smooth' });
-  t.is(timeouts[0].delay, 2400);
+  assert.equal(row.classList.contains('sc-collapsed'), false);
+  assert.equal(row.classList.contains('sc-result-graph-focus'), true);
+  assert.deepEqual(scroll_options, { block: 'center', behavior: 'smooth' });
+  assert.equal(timeouts[0].delay, 2400);
   timeouts[0].callback();
-  t.false(row.classList.contains('sc-result-graph-focus'));
-  t.notThrows(() => graph.listeners['connections:result']());
+  assert.equal(row.classList.contains('sc-result-graph-focus'), false);
+  assert.doesNotThrow(() => graph.listeners['connections:result']());
 });
 
 for (const [surface, relative_path] of [
@@ -148,7 +149,7 @@ for (const [surface, relative_path] of [
   ['codeblock', './connections_codeblock.js'],
   ['footer', './connections_footer_view.js'],
 ]) {
-  test(`${surface} delegates graph and list composition to the shared presenter`, async t => {
+  test(`${surface} delegates graph and list composition to the shared presenter`, async () => {
     const fixture = create_feedback_fixture();
     fixture.target.connections = fixture.list;
     fixture.collection.settings.footer_connections_graph_component_key = 'connections_graph_v1';
@@ -161,14 +162,14 @@ for (const [surface, relative_path] of [
     await post_process.call(presenter, surface === 'codeblock' ? fixture.list : view, root, { connections_item: fixture.target });
     // Codeblocks start their initial list without waiting for its contents.
     if (surface === 'codeblock') await new Promise(resolve => setImmediate(resolve));
-    t.is(calls.filter(call => call.key === 'connections_results').length, 1);
-    t.is(calls.filter(call => call.key === 'connections_list').length, 1);
-    t.is(calls.filter(call => call.key === 'connections_graph_v1').length, 1);
-    t.is(fixture.queries.length, 1);
+    assert.equal(calls.filter(call => call.key === 'connections_results').length, 1);
+    assert.equal(calls.filter(call => call.key === 'connections_list').length, 1);
+    assert.equal(calls.filter(call => call.key === 'connections_graph_v1').length, 1);
+    assert.equal(fixture.queries.length, 1);
   });
 }
 
-test('graph component events refresh settings so conditional graph controls update immediately', t => {
+test('graph component events refresh settings so conditional graph controls update immediately', () => {
   const { ScEarlySettingsTab } = load_component(new URL('../views/settings_tab.js', import.meta.url), ['ScEarlySettingsTab'], {
     SmartPluginSettingsTab: class {},
   });
@@ -176,7 +177,7 @@ test('graph component events refresh settings so conditional graph controls upda
   let handle_change;
   let rerenders = 0;
   tab.env = { events: { on(event_key, callback) {
-    t.is(event_key, 'settings:changed');
+    assert.equal(event_key, 'settings:changed');
     handle_change = callback;
     return () => { handle_change = null; };
   } } };
@@ -184,31 +185,31 @@ test('graph component events refresh settings so conditional graph controls upda
   tab.register_env_events();
   handle_change({ path: ['connections_lists', 'show_connections_graph'] });
   handle_change({ path: ['connections_lists', 'footer_show_connections_graph'] });
-  t.is(rerenders, 0);
+  assert.equal(rerenders, 0);
   handle_change({ path: ['connections_lists', 'connections_graph_component_key'] });
   handle_change({ path: ['connections_lists', 'footer_connections_graph_component_key'] });
-  t.is(rerenders, 2);
+  assert.equal(rerenders, 2);
   handle_change({ path: ['connections_lists', 'results_limit'] });
-  t.is(rerenders, 2);
+  assert.equal(rerenders, 2);
   tab.hide();
-  t.is(handle_change, null);
+  assert.equal(handle_change, null);
   tab.register_env_events();
   handle_change({ path: ['connections_lists', 'score_algo_key'] });
-  t.is(rerenders, 3);
+  assert.equal(rerenders, 3);
 });
 
-test('an installed future graph receives the same snapshot as the canonical list', async t => {
+test('an installed future graph receives the same snapshot as the canonical list', async () => {
   const fixture = create_feedback_fixture();
   fixture.env.config.components = { connections_graph_future: {} };
   const calls = install_components(fixture);
   await fixture.env.smart_components.render_component('connections_results', fixture.list, {
     connections_graph_component_key: 'connections_graph_future',
   });
-  t.is(calls.find(call => call.key === 'connections_graph_future').options.results, calls.find(call => call.key === 'connections_list').options.results);
-  t.is(fixture.queries.length, 1);
+  assert.equal(calls.find(call => call.key === 'connections_graph_future').options.results, calls.find(call => call.key === 'connections_list').options.results);
+  assert.equal(fixture.queries.length, 1);
 });
 
-test('local query settings are not merged with global query settings', async t => {
+test('local query settings are not merged with global query settings', async () => {
   const fixture = create_feedback_fixture();
   fixture.target.data.connections = {};
   Object.assign(fixture.collection.settings, {
@@ -220,14 +221,14 @@ test('local query settings are not merged with global query settings', async t =
   const calls = install_components(fixture);
   const local_settings = Object.freeze({});
   await fixture.env.smart_components.render_component('connections_results', fixture.list, { connections_settings: local_settings });
-  t.is(received.limit, undefined);
-  t.is(received.score_algo_key, undefined);
-  t.is(received.exclude_inlinks, undefined);
-  t.is(calls.find(call => call.key === 'connections_list').options.connections_settings, local_settings);
-  t.false(calls.some(call => call.key.startsWith('connections_graph_')));
+  assert.equal(received.limit, undefined);
+  assert.equal(received.score_algo_key, undefined);
+  assert.equal(received.exclude_inlinks, undefined);
+  assert.equal(calls.find(call => call.key === 'connections_list').options.connections_settings, local_settings);
+  assert.equal(calls.some(call => call.key.startsWith('connections_graph_')), false);
 });
 
-test('a codeblock inherits only display preferences when its query settings are local', async t => {
+test('a codeblock inherits only display preferences when its query settings are local', async () => {
   const fixture = create_feedback_fixture();
   fixture.env.config.components = { connections_graph_future: {} };
   Object.assign(fixture.collection.settings, {
@@ -235,27 +236,27 @@ test('a codeblock inherits only display preferences when its query settings are 
   });
   const calls = install_components(fixture);
   await fixture.env.smart_components.render_component('connections_results', fixture.list, { connections_settings: {} });
-  t.is(calls.filter(call => call.key === 'connections_graph_future').length, 1);
-  t.is(fixture.queries.length, 1);
+  assert.equal(calls.filter(call => call.key === 'connections_graph_future').length, 1);
+  assert.equal(fixture.queries.length, 1);
 });
 
-test('the list owns the visible-result reset, without a duplicate reset from the presenter', async t => {
+test('the list owns the visible-result reset, without a duplicate reset from the presenter', async () => {
   const fixture = create_feedback_fixture();
   install_components(fixture);
   const published = [];
   await fixture.env.smart_components.render_component('connections_results', fixture.list, {
     on_visible_results(results) { published.push(results); },
   });
-  t.is(published.length, 2);
-  t.deepEqual(published[0], []);
-  t.deepEqual(result_keys(published[1]), ['Pinned.md', 'First.md']);
+  assert.equal(published.length, 2);
+  assert.deepEqual(published[0], []);
+  assert.deepEqual(result_keys(published[1]), ['Pinned.md', 'First.md']);
 });
 
 for (const [component_key, render] of [
   ['connections_results', render_results],
   ['connections_list', render_list],
 ]) {
-  test(`${component_key} returns its shell before blocked result retrieval completes`, async t => {
+  test(`${component_key} returns its shell before blocked result retrieval completes`, async () => {
     const fixture = create_feedback_fixture();
     install_components(fixture);
     const root = create_node(['connections-list']);
@@ -278,15 +279,15 @@ for (const [component_key, render] of [
     }).then(node => { render_resolved = true; return node; });
     try {
       await new Promise(resolve => setImmediate(resolve));
-      t.true(render_resolved);
-      t.is(fixture.queries.length, 0);
+      assert.equal(render_resolved, true);
+      assert.equal(fixture.queries.length, 0);
     } finally {
       release_results();
       await rendered;
       await rows_ready;
     }
-    t.is(await rendered, root);
-    t.is(fixture.queries.length, 1);
+    assert.equal(await rendered, root);
+    assert.equal(fixture.queries.length, 1);
   });
 }
 
@@ -297,7 +298,7 @@ test('connections results handles retrieval failures without awaiting post-proce
   root.appendChild(create_node(['connections-results-list']));
   const original_error = console.error;
   console.error = () => {};
-  t.teardown(() => { console.error = original_error; });
+  t.after(() => { console.error = original_error; });
   const view = {
     ...presenter,
     create_doc_fragment(html = '') {
@@ -309,13 +310,13 @@ test('connections results handles retrieval failures without awaiting post-proce
   };
   fixture.list.get_results = async () => { throw new Error('retrieval failed'); };
   const rendered = await render_results.call(view, fixture.list, { show_connections_graph: false });
-  t.is(rendered, root);
+  assert.equal(rendered, root);
   await new Promise(resolve => setImmediate(resolve));
-  t.true(root.innerHTML.includes('Unable to load connections: retrieval failed'));
+  assert.equal(root.innerHTML.includes('Unable to load connections: retrieval failed'), true);
 });
 
 for (const lifecycle of ['render', 'post_process']) {
-  test(`codeblock ${lifecycle} does not await its initial child rendering`, async t => {
+  test(`codeblock ${lifecycle} does not await its initial child rendering`, async () => {
     const fixture = create_feedback_fixture();
     const root = create_node();
     const list_container = root.appendChild(create_node(['connections-list-container']));
@@ -333,19 +334,19 @@ for (const lifecycle of ['render', 'post_process']) {
     ).then(node => { resolved = true; return node; });
     try {
       await new Promise(resolve => setImmediate(resolve));
-      t.true(resolved);
-      t.true(root._has_listeners);
-      t.is(list_container.children.length, 0);
+      assert.equal(resolved, true);
+      assert.equal(root._has_listeners, true);
+      assert.equal(list_container.children.length, 0);
     } finally {
       release_child();
       await processing;
       await new Promise(resolve => setImmediate(resolve));
     }
-    t.is(list_container.children[0], child);
+    assert.equal(list_container.children[0], child);
   });
 }
 
-test('link-only settings changes do not rebuild Connections views or footers', t => {
+test('link-only settings changes do not rebuild Connections views or footers', () => {
   const callbacks = [];
   const env = { events: { on(key, callback) {
     if (key === 'settings:changed') callbacks.push(callback);
@@ -367,44 +368,44 @@ test('link-only settings changes do not rebuild Connections views or footers', t
   for (const callback of callbacks) {
     callback({ path: ['connections_lists', 'components', 'connections_graph_v1', 'render_links'], path_string: 'connections_lists.components.connections_graph_v1.render_links' });
   }
-  t.is(view_renders, 0);
-  t.is(footer_renders, 0);
+  assert.equal(view_renders, 0);
+  assert.equal(footer_renders, 0);
   for (const callback of callbacks) callback({ path: ['connections_lists', 'results_limit'], path_string: 'connections_lists.results_limit' });
-  t.is(view_renders, 1);
-  t.is(footer_renders, 1);
+  assert.equal(view_renders, 1);
+  assert.equal(footer_renders, 1);
 });
 
 for (const footer of [false, true]) {
-  test(`None omits the ${footer ? 'footer' : 'sidebar'} graph without falling back or skipping the list`, async t => {
+  test(`None omits the ${footer ? 'footer' : 'sidebar'} graph without falling back or skipping the list`, async () => {
     const fixture = create_feedback_fixture();
     const graph_key = footer ? 'footer_connections_graph_component_key' : 'connections_graph_component_key';
     fixture.collection.settings[graph_key] = 'none';
     const calls = install_components(fixture);
     const root = await fixture.env.smart_components.render_component('connections_results', fixture.list, { footer });
-    t.false(calls.some(call => call.key.startsWith('connections_graph_') || call.key === 'none'));
-    t.is(calls.filter(call => call.key === 'connections_list').length, 1);
-    t.is(fixture.queries.length, 1);
-    t.deepEqual(root.querySelector('.connections-graph-container').children, []);
+    assert.equal(calls.some(call => call.key.startsWith('connections_graph_') || call.key === 'none'), false);
+    assert.equal(calls.filter(call => call.key === 'connections_list').length, 1);
+    assert.equal(fixture.queries.length, 1);
+    assert.deepEqual(root.querySelector('.connections-graph-container').children, []);
   });
 }
 
-test('footer defaults to None without changing the default sidebar graph', async t => {
+test('footer defaults to None without changing the default sidebar graph', async () => {
   const fixture = create_feedback_fixture();
   const calls = install_components(fixture);
   await fixture.env.smart_components.render_component('connections_results', fixture.list, { footer: true });
-  t.false(calls.some(call => call.key.startsWith('connections_graph_')));
+  assert.equal(calls.some(call => call.key.startsWith('connections_graph_')), false);
   await fixture.env.smart_components.render_component('connections_results', fixture.list, {});
-  t.is(calls.filter(call => call.key === 'connections_graph_v1').length, 1);
+  assert.equal(calls.filter(call => call.key === 'connections_graph_v1').length, 1);
 });
 
 for (const connections_settings of [{ connections_graph_component_key: 'none' }, { show_connections_graph: false }]) {
-  test(`codeblock ${JSON.stringify(connections_settings)} hides its graph without changing the sidebar preference`, async t => {
+  test(`codeblock ${JSON.stringify(connections_settings)} hides its graph without changing the sidebar preference`, async () => {
     const fixture = create_feedback_fixture();
     fixture.collection.settings.connections_graph_component_key = 'connections_graph_v1';
     const calls = install_components(fixture);
     await fixture.env.smart_components.render_component('connections_results', fixture.list, { connections_settings: Object.freeze(connections_settings) });
-    t.false(calls.some(call => call.key.startsWith('connections_graph_') || call.key === 'none'));
-    t.is(fixture.collection.settings.connections_graph_component_key, 'connections_graph_v1');
+    assert.equal(calls.some(call => call.key.startsWith('connections_graph_') || call.key === 'none'), false);
+    assert.equal(fixture.collection.settings.connections_graph_component_key, 'connections_graph_v1');
   });
 }
 
@@ -414,24 +415,24 @@ for (const opts of [
   { connections_settings: { connections_graph_component_key: 'connections_graph_v1' } },
   { connections_settings: { show_connections_graph: true } },
 ]) {
-  test(`local ${JSON.stringify(opts)} can show a graph while the saved preference is None`, async t => {
+  test(`local ${JSON.stringify(opts)} can show a graph while the saved preference is None`, async () => {
     const fixture = create_feedback_fixture();
     fixture.collection.settings.connections_graph_component_key = 'none';
     const calls = install_components(fixture);
     await fixture.env.smart_components.render_component('connections_results', fixture.list, opts);
-    t.is(calls.filter(call => call.key === 'connections_graph_v1').length, 1);
-    t.is(fixture.collection.settings.connections_graph_component_key, 'none');
-    t.false('show_connections_graph' in fixture.collection.settings);
+    assert.equal(calls.filter(call => call.key === 'connections_graph_v1').length, 1);
+    assert.equal(fixture.collection.settings.connections_graph_component_key, 'none');
+    assert.equal('show_connections_graph' in fixture.collection.settings, false);
   });
 }
 
-test('an explicit None component overrides a visible saved preference', async t => {
+test('an explicit None component overrides a visible saved preference', async () => {
   const fixture = create_feedback_fixture();
   fixture.collection.settings.connections_graph_component_key = 'connections_graph_v1';
   const calls = install_components(fixture);
   await fixture.env.smart_components.render_component('connections_results', fixture.list, { connections_graph_component_key: 'none' });
-  t.false(calls.some(call => call.key.startsWith('connections_graph_') || call.key === 'none'));
-  t.is(fixture.collection.settings.connections_graph_component_key, 'connections_graph_v1');
+  assert.equal(calls.some(call => call.key.startsWith('connections_graph_') || call.key === 'none'), false);
+  assert.equal(fixture.collection.settings.connections_graph_component_key, 'connections_graph_v1');
 });
 
 
@@ -439,7 +440,7 @@ for (const [component_key, post_process] of [
   ['connections_results', null],
   ['connections_list', base_list],
 ]) {
-  test(`${component_key} submits sparse overrides instead of copied saved query defaults`, async t => {
+  test(`${component_key} submits sparse overrides instead of copied saved query defaults`, async () => {
     const fixture = create_feedback_fixture();
     fixture.target.data.connections = {};
     fixture.collection.settings.connections_graph_component_key = 'none';
@@ -448,11 +449,11 @@ for (const [component_key, post_process] of [
     install_components(fixture);
     if (post_process) await post_process.call(presenter, fixture.list, create_node(), {});
     else await fixture.env.smart_components.render_component(component_key, fixture.list, {});
-    t.deepEqual(requests, [{}]);
+    assert.deepEqual(requests, [{}]);
   });
 }
 
-test('codeblock expansion changes only its local display settings', async t => {
+test('codeblock expansion changes only its local display settings', async () => {
   const fixture = create_feedback_fixture();
   fixture.collection.settings.expanded_view = false;
   const local_settings = {};
@@ -469,10 +470,10 @@ test('codeblock expansion changes only its local display settings', async t => {
   const { post_process } = load_component(new URL('./connections_codeblock.js', import.meta.url));
   await post_process.call(presenter, fixture.list, root, { connections_settings: local_settings });
   await expand.listeners.click();
-  t.true(local_settings.expanded_view);
-  t.false(fixture.collection.settings.expanded_view);
+  assert.equal(local_settings.expanded_view, true);
+  assert.equal(fixture.collection.settings.expanded_view, false);
   await collapse.listeners.click();
-  t.false(local_settings.expanded_view);
-  t.true(captured.every(settings => settings === local_settings));
+  assert.equal(local_settings.expanded_view, false);
+  assert.equal(captured.every(settings => settings === local_settings), true);
   await new Promise(resolve => setImmediate(resolve));
 });

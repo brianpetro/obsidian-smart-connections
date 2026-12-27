@@ -1,4 +1,5 @@
-import test from 'ava';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import { ConnectionsList } from './items/connections_list.js';
 
 function create_connections_list(
@@ -49,7 +50,7 @@ function create_connections_list(
   return connections_list;
 }
 
-test('filter_and_score keeps only the highest results at the requested limit', (t) => {
+test('filter_and_score keeps only the highest results at the requested limit', () => {
   const connections_list = create_connections_list([
     { key: 'low', score: 0.1 },
     { key: 'middle', score: 0.2 },
@@ -61,14 +62,14 @@ test('filter_and_score keeps only the highest results at the requested limit', (
     limit: 2,
   });
 
-  t.deepEqual(
+  assert.deepEqual(
     results.map((result) => result.item.key),
     ['high', 'middle'],
   );
-  t.is(results.length, 2);
+  assert.equal(results.length, 2);
 });
 
-test('filter_and_score returns the highest all-negative results without normalization', (t) => {
+test('filter_and_score returns the highest all-negative results without normalization', () => {
   const connections_list = create_connections_list([
     { key: 'lowest', score: -0.9 },
     { key: 'middle', score: -0.8 },
@@ -82,17 +83,17 @@ test('filter_and_score returns the highest all-negative results without normaliz
     limit: 2,
   });
 
-  t.deepEqual(
+  assert.deepEqual(
     results.map((result) => result.item.key),
     ['highest', 'middle'],
   );
-  t.deepEqual(
+  assert.deepEqual(
     results.map((result) => result.score),
     [-0.1, -0.8],
   );
 });
 
-test('filter_and_score retains zero scores when no score is positive', (t) => {
+test('filter_and_score retains zero scores when no score is positive', () => {
   const connections_list = create_connections_list([
     { key: 'lowest', score: -0.9 },
     { key: 'middle', score: -0.1 },
@@ -106,17 +107,17 @@ test('filter_and_score retains zero scores when no score is positive', (t) => {
     limit: 2,
   });
 
-  t.deepEqual(
+  assert.deepEqual(
     results.map((result) => result.item.key),
     ['highest', 'middle'],
   );
-  t.deepEqual(
+  assert.deepEqual(
     results.map((result) => result.score),
     [0, -0.1],
   );
 });
 
-test('filter_and_score delegates to Embeddings without a top_k action', (t) => {
+test('filter_and_score delegates to Embeddings without a top_k action', () => {
   const connections_list = create_connections_list([{ key: 'best', score: 0.9 }]);
   const collection = connections_list.env.smart_sources;
   const embeddings = collection.embeddings;
@@ -134,6 +135,6 @@ test('filter_and_score delegates to Embeddings without a top_k action', (t) => {
     limit: 1,
   });
 
-  t.is(received_this, embeddings);
-  t.deepEqual(results.map(({ item }) => item.key), ['best']);
+  assert.equal(received_this, embeddings);
+  assert.deepEqual(results.map(({ item }) => item.key), ['best']);
 });

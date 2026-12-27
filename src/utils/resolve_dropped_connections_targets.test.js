@@ -1,4 +1,5 @@
-import test from 'ava';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import {
   SMART_DRAG_DATA_TYPE,
   write_smart_drag_data,
@@ -89,56 +90,56 @@ function create_env() {
   };
 }
 
-test('resolve_dropped_connections_targets resolves one Smart source or block', (t) => {
+test('resolve_dropped_connections_targets resolves one Smart source or block', () => {
   const env = create_env();
   const source_transfer = create_data_transfer();
   const block_transfer = create_data_transfer();
   write_smart_drag_data(source_transfer, env.smart_sources.get('Projects/Alpha.md'));
   write_smart_drag_data(block_transfer, env.smart_blocks.get('Projects/Alpha.md#Heading'));
 
-  t.deepEqual(resolve_dropped_connections_targets(env, source_transfer), [
+  assert.deepEqual(resolve_dropped_connections_targets(env, source_transfer), [
     env.smart_sources.get('Projects/Alpha.md'),
   ]);
-  t.deepEqual(resolve_dropped_connections_targets(env, block_transfer), [
+  assert.deepEqual(resolve_dropped_connections_targets(env, block_transfer), [
     env.smart_blocks.get('Projects/Alpha.md#Heading'),
   ]);
 });
 
-test('resolve_dropped_connections_targets resolves one native absolute file path', (t) => {
+test('resolve_dropped_connections_targets resolves one native absolute file path', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': '/vault/Projects/Alpha.md',
   });
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), [
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), [
     env.smart_sources.get('Projects/Alpha.md'),
   ]);
 });
 
-test('resolve_dropped_connections_targets resolves a File Navigator file object', (t) => {
+test('resolve_dropped_connections_targets resolves a File Navigator file object', () => {
   const env = create_env();
   const data_transfer = create_data_transfer();
   data_transfer.files = [
     { path: '/vault/Projects/Alpha.md' },
   ];
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), [
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), [
     env.smart_sources.get('Projects/Alpha.md'),
   ]);
 });
 
-test('resolve_dropped_connections_targets resolves an exact native block', (t) => {
+test('resolve_dropped_connections_targets resolves an exact native block', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': 'Projects/Alpha.md#Heading',
   });
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), [
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), [
     env.smart_blocks.get('Projects/Alpha.md#Heading'),
   ]);
 });
 
-test('resolve_dropped_connections_targets deduplicates repeated native representations', (t) => {
+test('resolve_dropped_connections_targets deduplicates repeated native representations', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': 'Projects/Alpha.md',
@@ -147,12 +148,12 @@ test('resolve_dropped_connections_targets deduplicates repeated native represent
     { path: '/vault/Projects/Alpha.md' },
   ];
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), [
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), [
     env.smart_sources.get('Projects/Alpha.md'),
   ]);
 });
 
-test('resolve_dropped_connections_targets retains several valid Smart targets for caller rejection', (t) => {
+test('resolve_dropped_connections_targets retains several valid Smart targets for caller rejection', () => {
   const env = create_env();
   const data_transfer = create_data_transfer();
   write_smart_drag_data(data_transfer, [
@@ -160,10 +161,10 @@ test('resolve_dropped_connections_targets retains several valid Smart targets fo
     env.smart_blocks.get('Projects/Alpha.md#Heading'),
   ]);
 
-  t.is(resolve_dropped_connections_targets(env, data_transfer).length, 2);
+  assert.equal(resolve_dropped_connections_targets(env, data_transfer).length, 2);
 });
 
-test('resolve_dropped_connections_targets rejects a mixed unsupported Smart batch', (t) => {
+test('resolve_dropped_connections_targets rejects a mixed unsupported Smart batch', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': '/vault/Projects/Alpha.md',
@@ -176,10 +177,10 @@ test('resolve_dropped_connections_targets rejects a mixed unsupported Smart batc
     },
   ]);
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
 });
 
-test('resolve_dropped_connections_targets rejects a mixed unresolved Smart batch', (t) => {
+test('resolve_dropped_connections_targets rejects a mixed unresolved Smart batch', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': '/vault/Projects/Alpha.md',
@@ -192,10 +193,10 @@ test('resolve_dropped_connections_targets rejects a mixed unresolved Smart batch
     },
   ]);
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
 });
 
-test('resolve_dropped_connections_targets rejects a mixed unindexed Smart batch', (t) => {
+test('resolve_dropped_connections_targets rejects a mixed unindexed Smart batch', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': '/vault/Projects/Alpha.md',
@@ -205,60 +206,60 @@ test('resolve_dropped_connections_targets rejects a mixed unindexed Smart batch'
     env.smart_sources.get('Unindexed.md'),
   ]);
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
 });
 
-test('resolve_dropped_connections_targets does not fall back for malformed Smart data', (t) => {
+test('resolve_dropped_connections_targets does not fall back for malformed Smart data', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     [SMART_DRAG_DATA_TYPE]: '{not-json',
     'text/plain': '/vault/Projects/Alpha.md',
   });
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
 });
 
-test('resolve_dropped_connections_targets makes exact unindexed native files terminal', (t) => {
+test('resolve_dropped_connections_targets makes exact unindexed native files terminal', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': 'Unindexed.md',
   });
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
 });
 
-test('resolve_dropped_connections_targets rejects ambiguous native paths', (t) => {
+test('resolve_dropped_connections_targets rejects ambiguous native paths', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': 'Alpha.md',
   });
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
 });
 
-test('resolve_dropped_connections_targets rejects outside-vault absolute paths', (t) => {
+test('resolve_dropped_connections_targets rejects outside-vault absolute paths', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': '/outside/Projects/Alpha.md',
   });
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
 });
 
-test('resolve_dropped_connections_targets rejects inferred file and folder collisions', (t) => {
+test('resolve_dropped_connections_targets rejects inferred file and folder collisions', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': 'Acme',
   });
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
 });
 
-test('resolve_dropped_connections_targets rejects mixed native files and folders', (t) => {
+test('resolve_dropped_connections_targets rejects mixed native files and folders', () => {
   const env = create_env();
   const data_transfer = create_data_transfer({
     'text/plain': 'Projects/Alpha.md\nProjects/',
   });
 
-  t.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
+  assert.deepEqual(resolve_dropped_connections_targets(env, data_transfer), []);
 });

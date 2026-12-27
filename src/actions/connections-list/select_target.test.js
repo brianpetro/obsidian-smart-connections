@@ -1,4 +1,5 @@
-import test from 'ava';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import {
   connections_list_select_target,
   menus as select_target_menus,
@@ -55,7 +56,7 @@ const create_menu = () => {
   };
 };
 
-test('item-view lifecycle actions use the exact view scope', async t => {
+test('item-view lifecycle actions use the exact view scope', async () => {
   const calls = [];
   const target_item = { key: 'Target.md' };
   const view = {
@@ -69,14 +70,14 @@ test('item-view lifecycle actions use the exact view scope', async t => {
     },
   };
 
-  t.true(await connections_list_toggle_paused.call(view, {
+  assert.equal(await connections_list_toggle_paused.call(view, {
     event_source: 'test:pause',
-  }));
-  t.true(await connections_list_select_target.call(view, {
+  }), true);
+  assert.equal(await connections_list_select_target.call(view, {
     target_item,
     event_source: 'test:target',
-  }));
-  t.deepEqual(calls, [
+  }), true);
+  assert.deepEqual(calls, [
     {
       action: 'toggle_paused',
       params: {
@@ -93,7 +94,7 @@ test('item-view lifecycle actions use the exact view scope', async t => {
   ]);
 });
 
-test('item-view menu uses the view scope for lifecycle and target placements', t => {
+test('item-view menu uses the view scope for lifecycle and target placements', () => {
   const menu = create_menu();
   const calls = [];
   const view = {
@@ -107,8 +108,8 @@ test('item-view menu uses the view scope for lifecycle and target placements', t
   };
 
   const toggle_spec = toggle_paused_menus['connections:item_view_list_menu'];
-  t.is(toggle_spec.title.call({ scope: view }), 'Resume auto-refresh');
-  t.is(toggle_spec.icon.call({ scope: view }), 'play-circle');
+  assert.equal(toggle_spec.title.call({ scope: view }), 'Resume auto-refresh');
+  assert.equal(toggle_spec.icon.call({ scope: view }), 'play-circle');
 
   select_target_menus['connections:item_view_list_menu'].build.call({
     env,
@@ -116,13 +117,13 @@ test('item-view menu uses the view scope for lifecycle and target placements', t
     scope: view,
   });
 
-  t.is(menu.items.length, 1);
-  t.is(calls.length, 1);
-  t.is(calls[0][0], 'connections:target_menu');
-  t.is(calls[0][2], view);
+  assert.equal(menu.items.length, 1);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0][0], 'connections:target_menu');
+  assert.equal(calls[0][2], view);
 });
 
-test('target placements resolve candidates and select targets through the item view scope', async t => {
+test('target placements resolve candidates and select targets through the item view scope', async () => {
   const source = {
     key: 'Current.md',
     blocks: [
@@ -180,8 +181,8 @@ test('target placements resolve candidates and select targets through the item v
     scope: view,
   });
 
-  t.deepEqual(menu.items.map(item => item.title), ['History', 'Blocks']);
-  t.deepEqual(menu.items[1].submenu.items.map(item => item.title), [
+  assert.deepEqual(menu.items.map(item => item.title), ['History', 'Blocks']);
+  assert.deepEqual(menu.items[1].submenu.items.map(item => item.title), [
     'Current.md > First',
     'Current.md > Second',
   ]);
@@ -189,9 +190,9 @@ test('target placements resolve candidates and select targets through the item v
   await menu.items[0].submenu.items[0].on_click();
   await menu.items[1].submenu.items[0].on_click();
 
-  t.is(runs[0].scope, view);
-  t.is(runs[1].scope, view);
-  t.deepEqual(runs.map(run => run.params), [
+  assert.equal(runs[0].scope, view);
+  assert.equal(runs[1].scope, view);
+  assert.deepEqual(runs.map(run => run.params), [
     {
       target_item: history_source,
       event_source: 'menu:connections:target_menu:connections_target_history',

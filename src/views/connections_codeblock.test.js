@@ -1,7 +1,18 @@
+import { build_connections_codeblock } from '../utils/build_connections_codeblock.js';
 import { build_connections_query_params } from '../utils/build_connections_query_params.js';
-import test from 'ava';
+import test from 'node:test';
+import assert from 'node:assert/strict';
 import { create_feedback_fixture } from '../../test/fixtures/connections_feedback.js';
 import { create_node, load_component } from '../../test/fixtures/presentation_surface.js';
+
+test('builds empty connections codeblock', () => {
+  assert.equal(build_connections_codeblock(), '```smart-connections\n\n```\n');
+});
+
+test('builds connections codeblock with settings', () => {
+  const block = build_connections_codeblock({ limit: 5 });
+  assert.equal(block, '```smart-connections\n{\n  "limit": 5\n}\n```\n');
+});
 
 async function register_codeblock(settings, wait_for_env_to_load) {
   const fixture = create_feedback_fixture();
@@ -30,6 +41,7 @@ async function register_codeblock(settings, wait_for_env_to_load) {
     return container.appendChild(node);
   };
   const { register_smart_connections_codeblock } = load_component(new URL('./connections_codeblock.js', import.meta.url), ['register_smart_connections_codeblock'], {
+    JSON, // Parse settings in the same realm as the assertions.
     MarkdownRenderChild: class { constructor(el) { this.containerEl = el; } },
     wait_for_env_to_load,
   });
@@ -40,50 +52,50 @@ async function register_codeblock(settings, wait_for_env_to_load) {
   return { ...fixture, calls, callbacks, processor, container, context };
 }
 
-test('a restored codeblock waits passively and only the current block renders on readiness', async t => {
+test('a restored codeblock waits passively and only the current block renders on readiness', async () => {
   let release;
   const ready = new Promise(resolve => { release = resolve; });
   const fixture = await register_codeblock({ results_limit: 1 }, child => {
-    t.is(child.env, child.plugin.env);
+    assert.equal(child.env, child.plugin.env);
     return ready;
   });
-  t.is(fixture.calls.length, 0);
+  assert.equal(fixture.calls.length, 0);
   await fixture.processor('{"results_limit":3}', fixture.container, fixture.context);
-  t.is(fixture.calls.length, 0);
+  assert.equal(fixture.calls.length, 0);
   fixture.env.state = 'loaded';
   release(true);
   await new Promise(resolve => setImmediate(resolve));
-  t.deepEqual(fixture.calls.map(call => call.opts.connections_settings), [{ results_limit: 3 }]);
+  assert.deepEqual(fixture.calls.map(call => call.opts.connections_settings), [{ results_limit: 3 }]);
 });
 
-test('a closed codeblock does not query the index after loading', async t => {
+test('a closed codeblock does not query the index after loading', async () => {
   const fixture = await register_codeblock({}, async () => false);
-  t.is(fixture.calls.length, 0);
+  assert.equal(fixture.calls.length, 0);
 });
 
-test('current and empty codeblock settings pass through without merging global query defaults', async t => {
+test('current and empty codeblock settings pass through without merging global query defaults', async () => {
   for (const settings of [
     {},
     { results_limit: 3, actions: { similarity: { weight: 0.4 } } },
     { components: { connections_list: { connections_list_item_component_key: 'connections_list_item_v3' } } },
   ]) {
     const fixture = await register_codeblock(settings);
-    t.deepEqual(fixture.calls[0].opts.connections_settings, settings);
+    assert.deepEqual(fixture.calls[0].opts.connections_settings, settings);
   }
 });
 
-test('link and sidebar location changes do not rebuild codeblocks; ordinary query settings still do', async t => {
+test('link and sidebar location changes do not rebuild codeblocks; ordinary query settings still do', async () => {
   const fixture = await register_codeblock({});
   const on_change = fixture.callbacks.get('settings:changed');
   on_change({ path: ['connections_lists', 'connections_view_location'], path_string: 'connections_lists.connections_view_location' });
   on_change({ path: ['connections_lists', 'components', 'connections_graph_v1', 'render_links'], path_string: 'connections_lists.components.connections_graph_v1.render_links' });
-  t.is(fixture.calls.length, 1);
+  assert.equal(fixture.calls.length, 1);
   on_change({ path: ['connections_lists', 'results_limit'], path_string: 'connections_lists.results_limit' });
-  t.is(fixture.calls.length, 2);
+  assert.equal(fixture.calls.length, 2);
 });
 
 
-test('reused codeblock containers rerender the current configuration on settings changes', async t => {
+test('reused codeblock containers rerender the current configuration on settings changes', async () => {
   const fixture = await register_codeblock({ results_limit: 1 });
   await fixture.processor(
     JSON.stringify({ results_limit: 3 }),
@@ -95,42 +107,42 @@ test('reused codeblock containers rerender the current configuration on settings
     path_string: 'connections_lists.results_limit',
   });
   await new Promise(resolve => setImmediate(resolve));
-  t.deepEqual(fixture.calls.at(-1).opts.connections_settings, { results_limit: 3 });
+  assert.deepEqual(fixture.calls.at(-1).opts.connections_settings, { results_limit: 3 });
 });
 
-test('codeblock render failures are shown at the Core view boundary', async t => {
+test('codeblock render failures are shown at the Core view boundary', async () => {
   const fixture = await register_codeblock({});
   fixture.env.smart_components.render_component = async () => {
     throw new Error('retrieval failed');
   };
   await fixture.processor('{}', fixture.container, { sourcePath: fixture.target.key });
   await new Promise(resolve => setImmediate(resolve));
-  t.is(fixture.container.children.length, 1);
-  t.is(fixture.container.children[0].textContent, 'Unable to load connections: retrieval failed');
+  assert.equal(fixture.container.children.length, 1);
+  assert.equal(fixture.container.children[0].textContent, 'Unable to load connections: retrieval failed');
 });
 
-test('codeblock renders use unregistered list scopes instead of the sidebar list', async t => {
+test('codeblock renders use unregistered list scopes instead of the sidebar list', async () => {
   const fixture = await register_codeblock({ results_limit: 1 });
   const first_scope = fixture.calls[0].scope;
-  t.not(first_scope, fixture.list);
-  t.is(first_scope.item, fixture.target);
-  t.is(fixture.target.connections, fixture.list);
-  t.deepEqual(fixture.collection.items, {});
+  assert.notEqual(first_scope, fixture.list);
+  assert.equal(first_scope.item, fixture.target);
+  assert.equal(fixture.target.connections, fixture.list);
+  assert.deepEqual(fixture.collection.items, {});
 
   fixture.callbacks.get('settings:changed')({ path: ['connections_lists', 'results_limit'] });
-  t.not(fixture.calls[1].scope, first_scope);
-  t.is(fixture.calls[1].scope.item, fixture.target);
-  t.is(fixture.target.connections, fixture.list);
+  assert.notEqual(fixture.calls[1].scope, first_scope);
+  assert.equal(fixture.calls[1].scope.item, fixture.target);
+  assert.equal(fixture.target.connections, fixture.list);
 });
 
-test('same-note codeblocks and the sidebar keep different concurrent retrieval limits', async t => {
+test('same-note codeblocks and the sidebar keep different concurrent retrieval limits', async () => {
   const fixture = await register_codeblock({ results_limit: 1 });
   const container = create_node();
   container.empty = () => { container.children = []; };
   container.createEl = () => container.appendChild(create_node());
   await fixture.processor(JSON.stringify({ results_limit: 3 }), container, { sourcePath: fixture.target.key });
   const [first, second] = fixture.calls;
-  t.not(first.scope, second.scope);
+  assert.notEqual(first.scope, second.scope);
   let release;
   const blocked = new Promise(resolve => { release = resolve; });
   for (const scope of [first.scope, second.scope, fixture.list]) {
@@ -140,10 +152,10 @@ test('same-note codeblocks and the sidebar keep different concurrent retrieval l
   requests.push(fixture.list.get_results());
   release();
   const [first_results, second_results, sidebar_results] = await Promise.all(requests);
-  t.is(first_results.length, 1);
-  t.is(second_results.length, 3);
-  t.is(sidebar_results.length, 2);
-  t.is(first.scope._result_params.get(first_results).limit, 1);
-  t.is(second.scope._result_params.get(second_results).limit, 3);
-  t.is(fixture.collection.settings.results_limit, 2);
+  assert.equal(first_results.length, 1);
+  assert.equal(second_results.length, 3);
+  assert.equal(sidebar_results.length, 2);
+  assert.equal(first.scope._result_params.get(first_results).limit, 1);
+  assert.equal(second.scope._result_params.get(second_results).limit, 3);
+  assert.equal(fixture.collection.settings.results_limit, 2);
 });
