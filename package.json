@@ -32,7 +32,7 @@
   "devDependencies": {
     "esbuild": "^0.25.9",
     "eslint": "^10.3.0",
-    "jsbrains": "github:brianpetro/jsbrains#ba80525b083cf515555cedbdc6294a2d0aa5da68",
+    "jsbrains": "github:brianpetro/jsbrains#15d39476d88b98319025a6900ddd284c6a8f79b7",
     "swagger-jsdoc": "^6.2.8"
   },
   "dependencies": {
