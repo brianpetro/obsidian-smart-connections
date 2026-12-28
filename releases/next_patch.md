@@ -1,94 +1,55 @@
-#### Faster, more predictable Connections
+### Follow a promising link without leaving your draft
 
-Connections results are more responsive, and Connections now keeps its own scoring configuration instead of falling back to Lookup settings when both products use the same scoring method.
+Your draft links to a planning note from last month. Which other notes belong in the same discussion? Right-click the link and choose **View connections**. The related notes appear in Connections while your draft stays open.
 
-Connected tools can choose Sources or Blocks, cap the number of results, and apply filters. Those requests now follow the same Connections behavior as the interface, making results more consistent wherever you request them.
+You can do the same from a search result, the Quick Switcher, a row in Bases, or a file card on a Canvas. And if you start from an item in Context Builder, Connections keeps that item in focus even when it has to open a new view.
 
-Dragging Smart items into Connections is also more reliable.
+### Keep the map where you want it
 
-#### Full release notes
+Want a map in the sidebar and just the list at the bottom of each note? Choose **2D similarity map (Classic)** under **Graph style** in Connections. Turn on **Show footer connections** and set the footer graph to **None**.
 
-- Improved Connections-results performance.
-- Improved drag-and-drop recognition of Smart items and their identities, including the Connections drag issue reported in #1367.
-- Connections requests now accept a result limit, a Sources or Blocks selection, and filters.
-- Connections now applies its own scoring settings to each request, so Lookup settings do not change Connections ranking when both products use the same scoring method.
-- Improved consistency between Connections shown in the interface and Connections requested through connected tools by sharing more of the same retrieval logic.
-- Clarified when and how to use the `smart_connections_list` tool.
+![The same note explored through an in-note list, a similarity map, and ranked matches](https://smartconnections.app/assets/connections-list-mini-graph-ranked-results-editorial-hero-reviewed-1280x720-2026-07-29.png)
 
+If you moved Connections into an editor tab, it stays there. Your **Default Connections sidebar** preference applies only to new views.
 
-#### Improved Connections display
+### Full release notes
 
-- Connections graphs can now be shown or hidden independently from connection results.
-- Renamed the existing graph to "2D similarity map" in preparation for additional graph styles.
-- Improved graph styling so pinned and hidden connections are easier to distinguish.
-- Simplified Connections display settings and clarified the "Show formatted text" option.
-- Improved the underlying Connections display architecture for more consistent behavior across views, code blocks, and note footers.
+#### Finding related notes
 
----
+- Choose **View connections** from search results, the Quick Switcher, or Bases.
+- Right-click an internal link or a Canvas file card to explore the note's connections without opening it first. Menus hide actions that don't apply to the selected file.
+- Opening Connections from another Smart Plugin keeps the source you chose, even when the view was closed.
+- With auto-refresh enabled, a hidden Connections view catches up to the current note when you bring it back into view.
+- Dragging an item from a Smart Plugin into Connections now identifies the intended note or block more reliably. ([#1367](https://github.com/brianpetro/obsidian-smart-connections/issues/1367))
+- Connections returns results faster and uses its own scoring settings, even when Lookup uses the same scoring method.
+- If a note is too short to find matches, the view suggests adding text or adjusting **Minimum length for sources**. Other empty lists suggest refreshing, checking filters, and reviewing embedding status. ([#1383](https://github.com/brianpetro/obsidian-smart-connections/issues/1383))
+- In Pro, **Include filter** and **Exclude filter** now wait until you pause typing before refreshing results.
+- Embedded Connections lists keep their own filters, settings, and results separate from the sidebar and from one another.
+- Connections now applies local search options once, with specific search choices taking priority over defaults. Removed older, redundant options.
 
-#### Connections tool selector
+#### Display and workspace
 
-- The `smart_connections_list` tool now requires `key` instead of `to` and returns its root identity as `key`. Update saved requests and clients; the legacy selector is no longer accepted. Ranked retrieval, filters, feedback, and optional content are unchanged.
+- Open **Graph style** from the Connections settings menu or by right-clicking the graph. The familiar graph is now called the **2D similarity map (Classic)**.
+- Choose **None** to hide the graph and keep the results. The view and embedded lists share a default graph style, with a separate choice for Footer Connections.
+- Pinned and hidden connections are easier to tell apart on the map.
+- Reorganized the Connections menus and simplified display settings. **Show formatted text** now explains how to switch between formatted results and plain text.
+- The sidebar, embedded lists, and footer now use the same display rules.
+- Opening Connections reuses the view where you placed it, including in an editor tab. Changing **Default Connections sidebar** affects new views only.
+- Graph, footer, and result style preferences carry over through upgrades, including edits made while loading. Related controls update correctly after you reopen settings.
 
+#### Startup and note footers
 
-Added: graph component selection as menu action
-Improved: connections/settings menu organization
+- Open Connections from the ribbon or command palette immediately and follow loading progress in the view. Restored tabs and embedded lists no longer require a full Smart Environment load at startup.
+- Open and edit Connections settings before the full Smart Environment loads.
+- Toggle Footer Connections from the ribbon or command palette before loading vault data. If needed, choose **Load Smart Environment** at the bottom of the note to see results.
+- Footer Connections no longer takes the space reserved for Obsidian's backlinks. ([#1389](https://github.com/brianpetro/obsidian-smart-connections/issues/1389))
+- On mobile, the footer waits for the editor to return before refreshing and cancels pending updates when the view closes.
+- Connections commands now have icons. New startup checks help keep ribbon icons in the order you chose.
+- Simplified startup and removed unused development dependencies.
+- Improved ribbon icon registration resolves issues with missing or incorrectly ordered icons in the ribbon. ([#1390](https://github.com/brianpetro/obsidian-smart-connections/issues/1390))
 
+#### Connected tools and saved requests
 
-Improved: drag-and-drop handling in connections view
-
-
-Improved:  connections list handling and improve query parameter building (remove legacy parameters, merge redundant and canonicalize respective logic)
-Improved: debounce settings for include and exclude filters to prevent excessive render triggers
-Improved: Simplified codeblock by removing redundant filter handling and ensuring local settings are isolated and separate retrieval contexts for sidebar and inline codeblocks.
-
-
-Improved: register ribbon actions during onload and added tests for layout readiness (resolved: preserve ribbon icon ordering)
-
-
-Improved: empty state handling for Connections results view (re https://github.com/brianpetro/obsidian-smart-connections/issues/1383)
-
-
-Improved/fixed: Opening connections for a target source should maintain that target even when the Connections view is not already open (ex. when opening connections view for a target context item from the context builder)
-
-
-Improved: Connections view should update to current note when going from hidden to visible state.
-
-
-- View connections for any note directly from search results, Quick Switcher, and Bases.
-- Right-click internal links and Canvas file cards to explore connections without opening the linked note.
-- Smarter menus hide actions that aren't available for the selected file.
-
-
-Refactor initialization logic and enhance environment setup in SmartConnectionsPlugin
-
-
-- Faster Obsidian startup with on-demand loading of Smart Connections.
-- Open the Connections view immediately from the ribbon or command palette and follow loading progress directly in the view.
-- Restored Connections tabs and embedded codeblocks no longer require loading the entire Smart Environment at startup.
-
-
-Addresses issue #1389
-
-
-Enhance footer connections functionality with deferred loading and improved initialization
-
-
-Add icons to connection commands and enhance footer functionality
-
-
-Refactor footer connection commands and improve cleanup logic in footer view
-
-
-- Open and edit Connections settings without loading the full environment.
-- Preserve graph, footer and result-style preferences across upgrades, including changes made before loading completes.
-- Fixed dependent settings failing to update after reopening the settings tab.
-
-
-- Changing the default Connections sidebar no longer moves or closes existing views.
-- Opening Connections respects your current workspace layout, including views positioned in editor tabs.
-- New Connections views consistently use your preferred sidebar setting
-
-
-Removed extraneous development dependencies
-
+- Connected tools can choose **Sources** or **Blocks**, set a result limit, and apply filters. Results more closely match what you see in the Connections view.
+- Tool guidance now explains when to request one ranked list for a known source and when to use Lookup for a question.
+- **Update saved requests.** In `smart_connections_list`, replace `to` with `key` for the source. The response also identifies that source as `key`. The old selector is no longer accepted. Ranking, filters, pin and hide feedback, and optional content remain available.
