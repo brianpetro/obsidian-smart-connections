@@ -1,14 +1,6 @@
 # Smart Connections Core v4.7
 
-> [!NOTE] What's new in `v4.7.3`
-> ### Follow a promising link without leaving your draft
->
-> Your draft links to a planning note from last month. Which other notes belong in the same discussion? Right-click the link and choose **View connections**. The related notes appear in Connections while your draft stays open.
->
-> You can do the same from a search result, the Quick Switcher, a row in Bases, or a file card on a Canvas. And if you start from an item in Context Builder, Connections keeps that item in focus even when it has to open a new view.
->
-> ### Keep the map where you want it
->
+> [!NOTE] What's new in `v4.7.4`
 > Want a map in the sidebar and just the list at the bottom of each note? Choose **2D similarity map (Classic)** under **Graph style** in Connections. Turn on **Show footer connections** and set the footer graph to **None**.
 >
 > ![The same note explored through an in-note list, a similarity map, and ranked matches](https://smartconnections.app/assets/connections-list-mini-graph-ranked-results-editorial-hero-reviewed-1280x720-2026-07-29.png)
