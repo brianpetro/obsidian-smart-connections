@@ -36,10 +36,10 @@
     "swagger-jsdoc": "^6.2.8"
   },
   "dependencies": {
-    "@codemirror/state": "6.5.0",
-    "@codemirror/view": "6.38.6",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.43.13",
     "js-tiktoken": "^1.0.19",
-    "obsidian": "^1.16.0",
+    "obsidian": "1.16.0",
     "obsidian-smart-env": "file:../obsidian-smart-env",
     "smart-blocks": "file:../jsbrains/smart-blocks",
     "smart-chat-model": "file:../jsbrains/smart-chat-model",
