@@ -108,8 +108,9 @@ test('a saved unavailable graph implementation falls back to the base graph', as
 
 test('graph failure does not discard the rendered list or its visible result handoff', async () => {
   const fixture = create_feedback_fixture();
+  const message = 'graph <b>unavailable</b> & offline';
   const calls = install_components(fixture, {
-    connections_graph_v1() { throw new Error('graph unavailable'); },
+    connections_graph_v1() { throw new Error(message); },
   });
   let visible;
   const root = await fixture.env.smart_components.render_component('connections_results', fixture.list, {
@@ -118,7 +119,9 @@ test('graph failure does not discard the rendered list or its visible result han
   assert.deepEqual(result_keys(visible), ['Pinned.md', 'First.md']);
   assert.equal(root.querySelector('.connections-list').children.length, 2);
   assert.equal(calls.filter(call => call.key === 'connections_list').length, 1);
-  assert.equal(root.querySelector('.connections-graph-container').children[0].innerHTML.includes('Unable to load graph visualization: graph unavailable'), true);
+  const error_message = root.querySelector('.connections-graph-container').querySelector('.sc-graph-error');
+  assert.equal(error_message.textContent, `Unable to load graph visualization: ${message}`);
+  assert.equal(error_message.children.length, 0);
 });
 
 test('graph selection expands and focuses the matching sibling list row', async t => {
@@ -289,30 +292,44 @@ for (const [component_key, render] of [
     assert.equal(await rendered, root);
     assert.equal(fixture.queries.length, 1);
   });
+
+  test(`${component_key} renders retrieval failures as plain text after returning its shell`, async t => {
+    t.mock.method(console, 'error', () => {});
+    const fixture = create_feedback_fixture();
+    const root = create_node(['connections-list']);
+    root.appendChild(create_node(['connections-graph-container']));
+    root.appendChild(create_node(['connections-results-list']));
+    const view = {
+      ...presenter,
+      create_doc_fragment() { return { firstElementChild: root, querySelector() { return root; } }; },
+    };
+    const message = 'retrieval <b>failed</b> & offline';
+    fixture.list.get_results = async () => { throw new Error(message); };
+    const rendered = await render.call(view, fixture.list, { show_connections_graph: false });
+    assert.equal(rendered, root);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(root.children.length, 1);
+    const error_message = root.querySelector('.sc-connections-error');
+    assert.equal(error_message.textContent, `Unable to load connections: ${message}`);
+    assert.equal(error_message.children.length, 0);
+  });
 }
 
-test('connections results handles retrieval failures without awaiting post-process', async t => {
+test('codeblock renders child failures as plain text inside the list container', async t => {
+  t.mock.method(console, 'error', () => {});
   const fixture = create_feedback_fixture();
   const root = create_node();
-  root.appendChild(create_node(['connections-graph-container']));
-  root.appendChild(create_node(['connections-results-list']));
-  const original_error = console.error;
-  console.error = () => {};
-  t.after(() => { console.error = original_error; });
-  const view = {
-    ...presenter,
-    create_doc_fragment(html = '') {
-      if (html.includes('connections-results')) return { firstElementChild: root };
-      const fragment = create_node();
-      fragment.innerHTML = html;
-      return fragment;
-    },
-  };
-  fixture.list.get_results = async () => { throw new Error('retrieval failed'); };
-  const rendered = await render_results.call(view, fixture.list, { show_connections_graph: false });
-  assert.equal(rendered, root);
+  const list_container = root.appendChild(create_node(['connections-list-container']));
+  list_container.appendChild(create_node());
+  const message = 'render <b>failed</b> & offline';
+  fixture.env.smart_components = { async render_component() { throw new Error(message); } };
+  const { post_process } = load_component(new URL('./connections_codeblock.js', import.meta.url));
+  await post_process.call(presenter, fixture.list, root);
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(root.innerHTML.includes('Unable to load connections: retrieval failed'), true);
+  assert.equal(list_container.children.length, 1);
+  const error_message = list_container.querySelector('.sc-connections-error');
+  assert.equal(error_message.textContent, `Unable to load connections: ${message}`);
+  assert.equal(error_message.children.length, 0);
 });
 
 for (const lifecycle of ['render', 'post_process']) {

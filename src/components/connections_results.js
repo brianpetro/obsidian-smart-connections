@@ -18,7 +18,11 @@ export async function render(connections_list, opts = {}) {
   const container = frag.firstElementChild;
   post_process.call(this, connections_list, container, opts).catch((err) => {
     console.error(err);
-    container.innerHTML = `<p class="sc-connections-error">Unable to load connections: ${typeof err?.message === 'string' ? err.message : 'Unknown error'}</p>`;
+    this.empty(container);
+    const error_message = container.ownerDocument.createElement('p');
+    error_message.classList.add('sc-connections-error');
+    error_message.textContent = `Unable to load connections: ${typeof err?.message === 'string' ? err.message : 'Unknown error'}`;
+    container.appendChild(error_message);
   });
   return container;
 }
@@ -69,7 +73,9 @@ export async function post_process(connections_list, container, opts = {}) {
       register_graph_events(graph, list_container);
     } catch (_err) {
       this.empty(graph_container);
-      const error_message = this.create_doc_fragment(`<p class="sc-graph-error">Unable to load graph visualization: ${typeof _err?.message === 'string' ? _err.message : 'Unknown error'}</p>`);
+      const error_message = graph_container.ownerDocument.createElement('p');
+      error_message.classList.add('sc-graph-error');
+      error_message.textContent = `Unable to load graph visualization: ${typeof _err?.message === 'string' ? _err.message : 'Unknown error'}`;
       graph_container.appendChild(error_message);
     }
   }

@@ -20,7 +20,11 @@ export async function render(connections_list, opts = {}) {
   const container = frag.querySelector('.connections-list');
   post_process.call(this, connections_list, container, opts).catch((err) => {
     console.error(err);
-    container.innerHTML = `<p class="sc-connections-error">Unable to load connections: ${typeof err?.message === 'string' ? err.message : 'Unknown error'}</p>`;
+    this.empty(container);
+    const error_message = container.ownerDocument.createElement('p');
+    error_message.classList.add('sc-connections-error');
+    error_message.textContent = `Unable to load connections: ${typeof err?.message === 'string' ? err.message : 'Unknown error'}`;
+    container.appendChild(error_message);
   });
   return container;
 }

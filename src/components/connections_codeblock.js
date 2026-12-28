@@ -186,7 +186,11 @@ export async function post_process(connections_list, container, opts = {}) {
 
   render_list().catch((err) => {
     console.error(err);
-    list_container.innerHTML = `<p class="sc-connections-error">Unable to load connections: ${typeof err?.message === 'string' ? err.message : 'Unknown error'}</p>`;
+    this.empty(list_container);
+    const error_message = list_container.ownerDocument.createElement('p');
+    error_message.classList.add('sc-connections-error');
+    error_message.textContent = `Unable to load connections: ${typeof err?.message === 'string' ? err.message : 'Unknown error'}`;
+    list_container.appendChild(error_message);
   });
   return container;
 }
